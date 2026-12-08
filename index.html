@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Xadrez Clássico · Academia Interativa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,700;1,6..72,500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-icon" aria-hidden="true">♞</span>
+      <div>
+        <strong>Xadrez Clássico</strong>
+        <span class="brand-sub">ACADEMIA INTERATIVA · XADREZ BÁSICO</span>
+      </div>
+    </div>
+
+    <nav class="mode-switch" role="tablist" aria-label="Modos de jogo">
+      <button id="tab-classics" role="tab" aria-selected="true" class="mode-btn active">
+        <span>🎓</span> Jogadas Clássicas
+      </button>
+      <button id="tab-opponent" role="tab" aria-selected="false" class="mode-btn">
+        <span>⚔️</span> Adversário Situacional
+      </button>
+    </nav>
+
+    <div class="topbar-actions">
+      <button id="toggle-sound" class="icon-btn" title="Ativar/desativar som" aria-pressed="true">🔊</button>
+      <span id="mastery-pill" class="mastery-pill" title="Jogadas clássicas dominadas">0 / 29 dominadas</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- Mode Banner / Header -->
+    <div class="page-head">
+      <div>
+        <h1 id="page-title">Treino de Jogadas Clássicas</h1>
+        <p id="page-subtitle" class="page-subtitle">
+          Sorteie uma abertura, combinação tática, partida imortal ou final clássico e desenvolva cada lance no tabuleiro.
+        </p>
+      </div>
+      <div class="head-controls" id="head-controls"></div>
+    </div>
+
+    <!-- Main 2-column Arena -->
+    <div class="arena">
+      <!-- Left: Chessboard + Eval Bar + Players + Controls -->
+      <section class="board-column">
+        <div class="player-bar">
+          <div class="player-id">
+            <span id="top-dot" class="color-dot black"></span>
+            <b id="top-label">Pretas</b>
+            <span id="top-tag" class="player-tag"></span>
+          </div>
+          <div class="board-tools">
+            <button id="btn-flip" class="ghost-btn" title="Inverter orientação do tabuleiro">⟳ Girar</button>
+          </div>
+        </div>
+
+        <div class="board-stage">
+          <div id="eval-bar" class="eval-bar" hidden title="Avaliação do Stockfish">
+            <div id="eval-fill" class="eval-fill" style="height:50%"></div>
+            <span id="eval-text" class="eval-text">0,0</span>
+          </div>
+          <div id="board" class="board" role="grid" aria-label="Tabuleiro de xadrez"></div>
+        </div>
+
+        <div class="player-bar bottom">
+          <div class="player-id">
+            <span id="bottom-dot" class="color-dot white"></span>
+            <b id="bottom-label">Brancas</b>
+            <span id="bottom-tag" class="player-tag"></span>
+          </div>
+          <span id="board-status" class="status-pill">Sua vez</span>
+        </div>
+
+        <!-- Review Navigation Strip (shown only in Post-Game Review) -->
+        <div id="review-nav" class="review-nav" hidden>
+          <button id="rev-start" class="nav-btn" title="Início">⏮</button>
+          <button id="rev-prev" class="nav-btn" title="Lance anterior (←)">◀</button>
+          <span id="rev-counter" class="rev-counter">Lance 0 / 0</span>
+          <button id="rev-next" class="nav-btn" title="Próximo lance (→)">▶</button>
+          <button id="rev-end" class="nav-btn" title="Final">⏭</button>
+          <button id="rev-critical" class="critical-btn" title="Saltar para o próximo momento crítico">⚡ Momento crítico</button>
+        </div>
+
+        <!-- Classic Catalog Drawer / Card below board in Mode 1 -->
+        <article id="catalog-card" class="card catalog-card">
+          <div class="card-head">
+            <div>
+              <div class="label">ACERVO CLÁSSICO &amp; XADREZ BÁSICO</div>
+              <h2>Explorar ou filtrar jogadas</h2>
+            </div>
+            <span id="catalog-count" class="muted-small"></span>
+          </div>
+          <div id="category-filters" class="pill-row"></div>
+          <div class="catalog-select-row">
+            <select id="play-selector" aria-label="Selecionar jogada clássica"></select>
+            <button id="btn-load-selected" class="secondary-btn">Abrir jogada</button>
+          </div>
+        </article>
+      </section>
+
+      <!-- Right: Contextual Coach, Prediction, Feedback, Moves, Post-Game Review -->
+      <aside class="side-column">
+        <!-- Context / Mission Card -->
+        <article id="mission-card" class="card mission-card">
+          <div class="mission-meta">
+            <span id="mission-badge" class="tag-badge">Abertura</span>
+            <span id="mission-source" class="source-ref">Xadrez Básico</span>
+          </div>
+          <h2 id="mission-title">Carregando...</h2>
+          <p id="mission-desc"></p>
+
+          <!-- Mode 1 Progress Bar -->
+          <div id="drill-progress-wrap" class="progress-wrap">
+            <div class="progress-head">
+              <span id="drill-step-label">Passo 1 de 5</span>
+              <span id="drill-attempts-label" class="attempts-ok">Tentativa 1</span>
+            </div>
+            <div class="progress-track"><div id="drill-progress-fill" class="progress-fill"></div></div>
+          </div>
+
+          <!-- Mode 2 Prediction Banner -->
+          <div id="prediction-box" class="prediction-box" hidden>
+            <div class="pred-top">
+              <span id="pred-badge" class="pred-badge">Avaliando com Stockfish…</span>
+              <span id="pred-theme" class="pred-theme"></span>
+            </div>
+            <strong id="pred-headline">Analisando situação inicial...</strong>
+            <p id="pred-detail"></p>
+          </div>
+        </article>
+
+        <!-- Interactive Feedback / Coach Card -->
+        <article id="coach-card" class="card coach-card tone-info" aria-live="polite">
+          <div class="coach-head">
+            <span id="coach-label" class="label">ORIENTAÇÃO DO TREINADOR</span>
+            <span id="coach-pill" class="quality-pill" hidden></span>
+          </div>
+          <h3 id="coach-title">Faça o primeiro lance</h3>
+          <p id="coach-body">Mova uma peça no tabuleiro (clique ou arraste) para começar.</p>
+          <div id="coach-extra" class="coach-extra" hidden></div>
+          <div id="coach-actions" class="coach-actions"></div>
+        </article>
+
+        <!-- Post-Game Review Summary Card (Mode 2 Review Only) -->
+        <article id="review-summary-card" class="card review-card" hidden>
+          <div class="label">REVISÃO PÓS-PARTIDA · STOCKFISH 17.1</div>
+          <div class="review-result-row">
+            <h2 id="review-outcome-title">Partida concluída</h2>
+            <span id="review-vs-pred" class="vs-pred-pill"></span>
+          </div>
+
+          <div class="accuracy-grid">
+            <div class="acc-box">
+              <span class="acc-label">Sua precisão</span>
+              <strong id="acc-player">--%</strong>
+            </div>
+            <div class="acc-box">
+              <span class="acc-label">Adversário</span>
+              <strong id="acc-opp">--%</strong>
+            </div>
+          </div>
+
+          <div class="grade-counts">
+            <span class="gc gc-bom">🟢 Bons: <b id="cnt-bom">0</b></span>
+            <span class="gc gc-okay">🟡 Okay: <b id="cnt-okay">0</b></span>
+            <span class="gc gc-ruim">🔴 Ruins: <b id="cnt-ruim">0</b></span>
+            <span class="gc gc-erro">💥 Graves: <b id="cnt-erro">0</b></span>
+          </div>
+
+          <div class="chart-wrap">
+            <div class="chart-head">
+              <span class="muted-small">Curva de avaliação (clique para saltar ao lance)</span>
+              <span id="chart-hover-val" class="muted-small"></span>
+            </div>
+            <div id="eval-chart" class="eval-chart"></div>
+          </div>
+
+          <div id="review-move-detail" class="review-move-detail"></div>
+
+          <div class="review-footer-actions">
+            <button id="btn-review-new" class="primary-btn">🎲 Nova Situação</button>
+            <button id="btn-review-rematch" class="secondary-btn">↺ Rejogar esta Posição</button>
+          </div>
+        </article>
+
+        <!-- Opponent Settings & Match Controls (Mode 2 Active Play) -->
+        <article id="match-controls-card" class="card controls-card" hidden>
+          <div class="label">CONTROLES DA PARTIDA</div>
+          <div class="level-row">
+            <label for="opp-level">Nível do Adversário (Stockfish)</label>
+            <select id="opp-level">
+              <option value="iniciante">Iniciante (~950 ELO)</option>
+              <option value="clube" selected>Jogador de Clube (~1350 ELO)</option>
+              <option value="avancado">Avançado (~1750 ELO)</option>
+              <option value="mestre">Mestre (~2100 ELO)</option>
+            </select>
+          </div>
+          <div class="match-btn-row">
+            <button id="btn-offer-draw" class="secondary-btn" title="Propor empate se a posição estiver equilibrada">🤝 Propor empate</button>
+            <button id="btn-finish-review" class="danger-outline-btn" title="Encerrar e abrir revisão pós-partida">📋 Encerrar e Revisar</button>
+          </div>
+        </article>
+
+        <!-- Move History Card -->
+        <article class="card history-card">
+          <div class="card-head">
+            <h3>Histórico de Lances</h3>
+            <span id="engine-status" class="engine-status">Stockfish 17.1 pronto</span>
+          </div>
+          <div id="moves-list" class="moves-list">
+            <p class="muted-small">Aguardando o primeiro lance.</p>
+          </div>
+        </article>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <span>Xadrez Clássico · Acervo inspirado em <em>Xadrez Básico</em> (Dr. Orfeu Gilberto D'Agostini) e grandes clássicos da história.</span>
+    <span>Motor local: Stockfish 17.1 WASM · 100% no navegador</span>
+  </footer>
+
+  <!-- Pawn Promotion Dialog -->
+  <dialog id="promotion-dialog" aria-labelledby="promo-title">
+    <h3 id="promo-title">Promover peão</h3>
+    <p class="muted-small">Escolha a peça para a promoção:</p>
+    <div id="promotion-choices" class="promo-choices"></div>
+  </dialog>
+
+  <script type="module" src="src/app.mjs"></script>
+</body>
+</html>

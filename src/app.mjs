@@ -5,6 +5,9 @@ import { engine, scoreToCp, toWhiteCp, formatScore } from './engine.mjs';
 import {
   PIECE_NAMES,
   ptSan,
+  localizeProseNotation,
+  setNotationStyle,
+  getNotationStyle,
   uciToPtSan,
   illegalReason,
   explainClassicMistake,
@@ -12,11 +15,19 @@ import {
   explainOpponentMoveForReasoning,
   computeReviewSummary
 } from './coach.mjs';
+import { mountBasicsView } from './basics.mjs';
 import { ChessBoard } from './board.mjs';
 import { sfx, setSoundEnabled, isSoundEnabled } from './sound.mjs';
 
 const $ = (id) => document.getElementById(id);
 const STORAGE_KEY = 'xadrez_classico_mastered_v1';
+const NOTATION_KEY = 'xadrez_classico_notation_v1';
+
+// Restore saved notation style
+try {
+  const savedStyle = localStorage.getItem(NOTATION_KEY);
+  if (savedStyle) setNotationStyle(savedStyle);
+} catch {}
 
 // Load mastered classic play IDs
 function loadMastered() {
@@ -46,6 +57,7 @@ const state = {
   busy: false,
   mastered: loadMastered(),
 
+  lastCoachSpec: null,
   // Mode 1: Classics Drill
   categoryFilter: 'all',
   classicPlay: null,
@@ -112,12 +124,14 @@ function currentActiveGame() {
   return state.oppGame;
 }
 
-function setCoachCard({ label, title, body, tone = 'info', pill = null, pillKind = 'neutro', extraHtml = '', actions = [] }) {
+function setCoachCard(spec) {
+  state.lastCoachSpec = spec;
+  const { label, title, body, tone = 'info', pill = null, pillKind = 'neutro', extraHtml = '', actions = [] } = spec;
   const card = $('coach-card');
   card.className = `card coach-card tone-${tone}`;
   $('coach-label').textContent = label || 'ORIENTAÇÃO DO TREINADOR';
-  $('coach-title').textContent = title || '';
-  $('coach-body').textContent = body || '';
+  $('coach-title').textContent = localizeProseNotation(title || '');
+  $('coach-body').textContent = localizeProseNotation(body || '');
 
   const pillEl = $('coach-pill');
   if (pill) {
@@ -131,7 +145,7 @@ function setCoachCard({ label, title, body, tone = 'info', pill = null, pillKind
   const extraEl = $('coach-extra');
   if (extraHtml) {
     extraEl.hidden = false;
-    extraEl.innerHTML = extraHtml;
+    extraEl.innerHTML = localizeProseNotation(extraHtml);
   } else {
     extraEl.hidden = true;
     extraEl.innerHTML = '';
@@ -142,7 +156,7 @@ function setCoachCard({ label, title, body, tone = 'info', pill = null, pillKind
   for (const act of actions) {
     const btn = document.createElement('button');
     btn.className = act.primary ? 'primary-btn' : 'secondary-btn';
-    btn.textContent = act.label;
+    btn.textContent = localizeProseNotation(act.label);
     btn.onclick = act.onClick;
     actionsEl.append(btn);
   }
@@ -529,7 +543,7 @@ function updateClassicMissionUI() {
   $('mission-badge').textContent = `${catLabel} · ${play.difficulty}`;
   $('mission-source').textContent = play.source;
   $('mission-title').textContent = play.title;
-  $('mission-desc').textContent = play.intro;
+  $('mission-desc').textContent = localizeProseNotation(play.intro);
 
   const playerSteps = play.steps.filter((s) => !s.opponent);
   const completedPlayerSteps = play.steps.slice(0, state.classicStepIndex).filter((s) => !s.opponent).length;
@@ -1146,9 +1160,9 @@ function goToReviewPly(ply) {
     const who = rec.color === state.oppPlayerColor ? 'Você' : 'Adversário';
     const alt =
       rec.bestSan && rec.bestUci !== rec.lan && (rec.lossCp || 0) > 15
-        ? `<br><strong>Melhor opção (seta verde):</strong> ${rec.bestSan}`
+        ? `<br><strong>Melhor opção (seta verde):</strong> ${uciToPtSan(rec.beforeFen, rec.bestUci)}`
         : '';
-    detailEl.innerHTML = `<strong>Lance ${rec.moveNumber} · ${who}: ${ptSan(rec.san)} (${rec.badge})</strong>${rec.reviewText}${alt}`;
+    detailEl.innerHTML = `<strong>Lance ${rec.moveNumber} · ${who}: ${ptSan(rec.san)} (${rec.badge})</strong>${localizeProseNotation(rec.reviewText)}${alt}`;
   }
 
   renderEvalChart();
@@ -1207,7 +1221,12 @@ function renderEvalChart() {
 // Mode Switching & Top Controls
 // ============================================================================
 function switchMode(newMode) {
-  if (state.mode === newMode && ((newMode === 'classics' && state.classicPlay) || (newMode === 'opponent' && state.oppTemplate))) {
+  if (
+    state.mode === newMode &&
+    ((newMode === 'classics' && state.classicPlay) ||
+      (newMode === 'opponent' && state.oppTemplate) ||
+      (newMode === 'basics' && $('basics-view').dataset.mounted === 'true'))
+  ) {
     return;
   }
   state.mode = newMode;
@@ -1216,9 +1235,35 @@ function switchMode(newMode) {
   $('tab-classics').setAttribute('aria-selected', String(newMode === 'classics'));
   $('tab-opponent').classList.toggle('active', newMode === 'opponent');
   $('tab-opponent').setAttribute('aria-selected', String(newMode === 'opponent'));
+  $('tab-basics').classList.toggle('active', newMode === 'basics');
+  $('tab-basics').setAttribute('aria-selected', String(newMode === 'basics'));
 
   const controls = $('head-controls');
   controls.replaceChildren();
+
+  const isBasics = newMode === 'basics';
+  $('arena').hidden = isBasics;
+  $('basics-view').hidden = !isBasics;
+
+  if (isBasics) {
+    $('page-title').textContent = 'Conceitos Básicos de Xadrez';
+    $('page-subtitle').textContent =
+      'Domine o movimento e valor das peças, entenda a notação algébrica sem confusão, explore coordenadas e revise regras especiais do Xadrez Básico.';
+
+    const btnToClassics = document.createElement('button');
+    btnToClassics.className = 'primary-btn';
+    btnToClassics.textContent = '🎓 Praticar Jogadas Clássicas';
+    btnToClassics.onclick = () => switchMode('classics');
+
+    const btnToOpp = document.createElement('button');
+    btnToOpp.className = 'secondary-btn';
+    btnToOpp.textContent = '⚔️ Enfrentar Adversário';
+    btnToOpp.onclick = () => switchMode('opponent');
+
+    controls.append(btnToOpp, btnToClassics);
+    mountBasicsView($('basics-view'));
+    return;
+  }
 
   if (newMode === 'classics') {
     $('page-title').textContent = 'Treino de Jogadas Clássicas';
@@ -1279,6 +1324,27 @@ function switchMode(newMode) {
 // ============================================================================
 $('tab-classics').onclick = () => switchMode('classics');
 $('tab-opponent').onclick = () => switchMode('opponent');
+$('tab-basics').onclick = () => switchMode('basics');
+
+const notationSel = $('notation-select');
+notationSel.value = getNotationStyle();
+notationSel.onchange = (e) => {
+  const nextStyle = e.target.value;
+  setNotationStyle(nextStyle);
+  try { localStorage.setItem(NOTATION_KEY, nextStyle); } catch {}
+  if (state.mode === 'classics') {
+    updateClassicMissionUI();
+    if (state.lastCoachSpec) setCoachCard(state.lastCoachSpec);
+    renderBoardAndChrome();
+  } else if (state.mode === 'opponent') {
+    if (state.oppPhase === 'review') {
+      goToReviewPly(state.reviewCursor);
+    } else {
+      if (state.lastCoachSpec) setCoachCard(state.lastCoachSpec);
+      renderBoardAndChrome();
+    }
+  }
+};
 
 $('btn-flip').onclick = () => {
   state.flipped = !state.flipped;

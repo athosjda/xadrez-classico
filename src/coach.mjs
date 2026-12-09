@@ -21,9 +21,127 @@ export const PIECE_ARTICLES = {
 
 export const PIECE_VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
 
-export function ptSan(san) {
+// Configurable notation style: 'pt' (R D T B C), 'fig' (♔♕♖♗♘), 'en' (K Q R B N)
+let notationStyle = 'pt';
+
+export function setNotationStyle(style) {
+  if (['pt', 'fig', 'en'].includes(style)) notationStyle = style;
+}
+
+export function getNotationStyle() {
+  return notationStyle;
+}
+
+export function ptSan(san, style = notationStyle) {
   if (!san) return '';
+  if (style === 'en') return san;
+  if (style === 'fig') {
+    return san.replace(/[KQRBN]/g, (c) => ({ K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘' })[c]);
+  }
   return san.replace(/[KQRBN]/g, (c) => ({ K: 'R', Q: 'D', R: 'T', B: 'B', N: 'C' })[c]);
+}
+
+// Convert Portuguese algebraic notation inside prose explanations if user switched to 'fig' or 'en'
+export function localizeProseNotation(text, style = notationStyle) {
+  if (!text || style === 'pt') return text;
+  const map =
+    style === 'fig'
+      ? { R: '♔', D: '♕', T: '♖', B: '♗', C: '♘' }
+      : { R: 'K', D: 'Q', T: 'R', B: 'B', C: 'N' };
+  // Matches standard algebraic tokens with a piece letter in PT (e.g., 1.Cf3, Tbg7#, Bxf7+, Re7, e8=D)
+  return text
+    .replace(/(^|[\s(.\u2026])([RDTBC])([a-h]?[1-8]?x?[a-h][1-8][+#!?]*)(?=$|[\s.,;:)!?])/g, (_, pre, p, rest) => `${pre}${map[p]}${rest}`)
+    .replace(/=([DTBC])/g, (_, p) => `=${map[p]}`);
+}
+
+// Human-readable Portuguese decoder for any algebraic move (accepts PT, EN or Fig input!)
+export function decodeNotation(raw) {
+  const clean = (raw || '').trim().replace(/[!?]+/g, '');
+  if (!clean) return null;
+
+  const checkSuffix = clean.endsWith('#')
+    ? ' dando xeque-mate!'
+    : clean.endsWith('+')
+      ? ' dando xeque.'
+      : '.';
+  const body = clean.replace(/[+#]+$/, '');
+
+  if (body === 'O-O' || body === '0-0') {
+    return {
+      input: clean,
+      parts: [{ token: 'O-O', desc: 'Roque curto (ala do rei: rei anda 2 casas para a direita e a torre salta por cima)' }],
+      summary: `Roque curto${checkSuffix}`
+    };
+  }
+  if (body === 'O-O-O' || body === '0-0-0') {
+    return {
+      input: clean,
+      parts: [{ token: 'O-O-O', desc: 'Roque longo (ala da dama: rei anda 2 casas para a esquerda e a torre salta por cima)' }],
+      summary: `Roque longo${checkSuffix}`
+    };
+  }
+
+  // Accept PT (R D T B C), EN (K Q R B N — note: we treat R as Rei in PT context unless explicitly K/Q/N) or Fig
+  const figToPt = { '♔': 'R', '♕': 'D', '♖': 'T', '♗': 'B', '♘': 'C', '♚': 'R', '♛': 'D', '♜': 'T', '♝': 'B', '♞': 'C' };
+  const normalized = body.replace(/[♔♕♖♗♘♚♛♜♝♞]/g, (c) => figToPt[c]);
+
+  const match = normalized.match(/^([RDTBCKQN])?([a-h])?([1-8])?(x)?([a-h][1-8])(?:=([DTBCQRN]))?$/);
+  if (!match) return null;
+
+  const [, pieceChar, disFile, disRank, capture, dest, promo] = match;
+  const pieceMap = {
+    R: 'Rei (em PT; atenção: em inglês R significa Torre!)',
+    K: 'Rei (notação em inglês)',
+    D: 'Dama',
+    Q: 'Dama (notação em inglês)',
+    T: 'Torre',
+    B: 'Bispo',
+    C: 'Cavalo',
+    N: 'Cavalo (notação em inglês)'
+  };
+  const pieceShort = { R: 'O Rei', K: 'O Rei', D: 'A Dama', Q: 'A Dama', T: 'A Torre', B: 'O Bispo', C: 'O Cavalo', N: 'O Cavalo' };
+
+  const parts = [];
+  if (pieceChar) {
+    parts.push({ token: pieceChar, desc: `Peça: ${pieceMap[pieceChar]}` });
+  } else {
+    parts.push({ token: '(sem letra)', desc: 'Peça: Peão (peões nunca levam letra maiúscula)' });
+  }
+
+  if (disFile && !pieceChar && capture) {
+    parts.push({ token: disFile, desc: `Coluna de origem do peão (${disFile})` });
+  } else if (disFile || disRank) {
+    parts.push({
+      token: `${disFile || ''}${disRank || ''}`,
+      desc: `Desambiguação: especifica qual das duas peças iguais faz o lance (a que está em ${disFile || ''}${disRank || ''})`
+    });
+  }
+
+  if (capture) {
+    parts.push({ token: 'x', desc: 'Captura de uma peça adversária' });
+  }
+
+  parts.push({ token: dest, desc: `Casa de destino: coluna ${dest[0]}, fileira ${dest[1]}` });
+
+  if (promo) {
+    parts.push({ token: `=${promo}`, desc: `Promoção do peão para ${pieceMap[promo]}` });
+  }
+  if (clean.endsWith('#')) {
+    parts.push({ token: '#', desc: 'Xeque-mate (fim de partida!)' });
+  } else if (clean.endsWith('+')) {
+    parts.push({ token: '+', desc: 'Xeque ao rei adversário' });
+  }
+
+  const actor = pieceChar ? pieceShort[pieceChar] : disFile ? `O peão da coluna ${disFile}` : 'O peão';
+  const originText = pieceChar && (disFile || disRank) ? ` (de ${disFile || ''}${disRank || ''})` : '';
+  const action = capture ? `captura na casa ${dest}` : `vai para a casa ${dest}`;
+  const promoText = promo ? ` e promove a ${pieceShort[promo].replace(/^[OA] /, '')}` : '';
+
+  return {
+    input: clean,
+    parts,
+    summary: `${actor}${originText} ${action}${promoText}${checkSuffix}`
+  };
 }
 
 export function uciToPtSan(fen, uci) {

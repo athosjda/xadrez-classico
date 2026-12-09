@@ -812,7 +812,7 @@ export const CLASSICS = [
       {
         san: 'Rxd1',
         hint: 'Recapture a dama assumindo o domínio absoluto da coluna d aberta!',
-        why: '2.Txd1 conquista a coluna aberta e ainda ameaça Ce7+ seguido de Txd8/Cxc6.',
+        why: '2.Txd1 conquista a coluna d aberta e ainda ameaça o garfo Ce7+ seguido da queda de peões na ala da dama.',
         wrongExplain: 'Recapture com a torre para dominar a coluna d aberta.'
       },
       { opponent: true, san: 'bxc6', why: 'As pretas recapturam o cavalo, ficando com peões dobrados e isolados.' },
@@ -832,9 +832,9 @@ export const CLASSICS = [
     difficulty: 'Intermediário',
     source: 'Xadrez Básico — Cap. III, p. 265',
     side: 'w',
-    fen: '6k1/1RR3pp/8/8/8/8/5PPP/6K1 w - - 0 1',
+    fen: '5rk1/1RR3pp/8/8/8/7P/5PP1/6K1 w - - 0 1',
     intro:
-      'Duas torres dobradas na 7ª fileira são devastadoras ("Os Porcos Cegos"). Coordene suas torres para aplicar um mate limpo e inevitável contra o rei encurralado.',
+      'Duas torres dobradas na 7ª fileira são devastadoras ("Mate dos Porcos Cegos"). Como a torre preta em f8 tranca a fuga do próprio rei, coordene suas torres na 7ª horizontal para aplicar xeque-mate em 3 lances!',
     takeaway:
       'Duas torres na 7ª horizontal cortam totalmente o rei inimigo na última fileira e criam redes de mate fulminantes.',
     steps: [
@@ -844,26 +844,19 @@ export const CLASSICS = [
         why: '1.Txg7+ elimina a barreira de peões mantendo a outra torre na 7ª fileira e forçando o rei ao canto.',
         wrongExplain: 'Capture em g7 com xeque para abrir caminho ao mate com as duas torres coordenadas.'
       },
-      { opponent: true, san: 'Kh8', why: 'Se 1...Rf8, 2.Txh7 seguido de 3.Th8# também dá mate rápido; aqui o rei vai para o canto.' },
+      { opponent: true, san: 'Kh8', why: 'Único lance legal do rei preto (a torre preta em f8 bloqueia a casa f8).' },
       {
         san: 'Rxh7+',
-        hint: 'Limpe o último peão com xeque descoberto/direto mantendo a outra torre pronta em b7!',
-        why: '2.Txh7+ força o rei de volta para g8, deixando a última fileira desprotegida.',
-        wrongExplain: 'Elimine o peão de h7 com xeque para empurrar o rei de volta à linha de mate.'
+        hint: 'Limpe o último peão com xeque, mantendo a outra torre pronta em b7!',
+        why: '2.Txh7+ força o rei de volta para g8, preparando o golpe final na 7ª fileira.',
+        wrongExplain: 'Elimine o peão de h7 com xeque para empurrar o rei de volta para g8.'
       },
       { opponent: true, san: 'Kg8', why: 'Único lance legal do rei preto.' },
       {
-        san: 'Rbg7+',
-        hint: 'Empurre o rei para a coluna f com a outra torre!',
-        why: '3.Tbg7+ obriga o rei a ir para f8, onde a outra torre dará o xeque-mate na 8ª fileira.',
-        wrongExplain: 'Dê xeque em g7 com a torre de b7 para forçar o rei para f8.'
-      },
-      { opponent: true, san: 'Kf8', why: 'Único lance legal!' },
-      {
-        san: 'Rh8#',
-        hint: 'Aplique o xeque-mate na 8ª horizontal!',
-        why: '4.Th8#!! Xeque-mate exemplar das duas torres na 7ª horizontal!',
-        wrongExplain: 'Desça a torre de h7 para a 8ª fileira enquanto a torre de g7 impede o rei de subir.'
+        san: 'Rbg7#',
+        hint: 'Traga a torre de b7 para g7 — protegida pela sua torre de h7 — dando xeque-mate!',
+        why: '3.Tbg7#!! Xeque-mate exemplar ("Mate dos Porcos Cegos")! A torre em g7 é protegida pela torre em h7, e a própria torre preta em f8 impede o rei de escapar!',
+        wrongExplain: 'Dê xeque-mate em g7 com a torre de b7 (desambiguada como Tbg7# porque ambas as torres alcançam g7).'
       }
     ]
   },
@@ -1183,8 +1176,8 @@ export const CLASSICS = [
       {
         san: 'Kc6',
         hint: 'Aproxime-se mais um passo da sua torre na 4ª fileira!',
-        why: '5.Rc6 (ou 5.Rc5) continua descendo; no próximo xeque você finalmente fechará a ponte!',
-        wrongExplain: 'Desça o rei para a 5ª/6ª fileira em direção à sua torre na 4ª horizontal.'
+        why: '5.Rc6 continua descendo em direção à ponte; no próximo xeque você finalmente se aproximará da 4ª fileira para fechar a ponte!',
+        wrongExplain: 'Desça o rei para a 6ª fileira em direção à sua torre na 4ª horizontal.'
       },
       { opponent: true, san: 'Rc2+', why: 'Mais um xeque pela coluna c.' },
       {
@@ -1320,7 +1313,7 @@ export const CLASSICS = [
       {
         san: 'Kc5',
         hint: 'Contorne pelo outro lado visando capturar os peões pretos da ala da dama!',
-        why: '4.Rc5! Agora após 4...Re7 5.Rd5 Rd7 6.Re5 ou 4...Rc8 5.Rd6 Rd8, você invade decisivamente a posição adversária!',
+        why: '4.Rc5! Agora, tanto após 4...Re6 5.Rc6 quanto após 4...Rd8 5.Rd6, seu rei invade decisivamente a posição adversária e captura os peões pretos!',
         wrongExplain: 'Com o rei preto deslocado para d7, avance para c5 mantendo a pressão sobre o flanco da dama.'
       }
     ]

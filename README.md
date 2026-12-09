@@ -23,6 +23,12 @@ WebApp interativo de aprendizado de xadrez 100% local no navegador (sem servidor
 - **4 níveis de adversário**: Iniciante (~950), Clube (~1350), Avançado (~1750) e Mestre (~2100).
 - **Modo de Revisão Pós-Partida**: ao terminar (vitória, derrota ou empate), exibe precisão percentual, contagem de lances (Bons / Okay / Ruins / Graves), gráfico interativo de avaliação, barra vertical do Stockfish, navegação lance a lance (`←` / `→`), atalho para **Momentos Críticos** e seta da melhor opção do motor em cada jogada.
 
+### 3. 📘 Conceitos Básicos (Guia Interativo)
+- **Simulador interativo de movimentos e valores das peças**: clique em qualquer peça (Peão, Cavalo, Bispo, Torre, Dama, Rei) e reposicione-a em qualquer casa para visualizar seu alcance e valor relativo em pontos.
+- **Guia de Notação Algébrica + Decodificador interativo**: tabela comparativa **Português (`R D T B C`) × Figuras (`♔♕♖♗♘`) × Inglês (`K Q R B N`)**, alerta prático sobre a diferença entre `R` (Rei em PT) e `R` (Rook/Torre em EN), tradutor passo a passo de lances e explicação da Notação Descritiva original de *Xadrez Básico*.
+- **Seletor global de notação** na barra superior para alternar instantaneamente entre **Português**, **Figuras** e **Inglês** em todos os modos.
+- **Explorador de coordenadas**, regras especiais (Roque, *En Passant*, Promoção, 5 tipos de empate) e glossário tático.
+
 ## Como Executar Localmente
 
 Por usar ES Modules e Web Workers (Stockfish WASM), sirva a pasta com qualquer servidor HTTP estático:

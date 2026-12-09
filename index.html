@@ -26,9 +26,17 @@
       <button id="tab-opponent" role="tab" aria-selected="false" class="mode-btn">
         <span>⚔️</span> Adversário Situacional
       </button>
+      <button id="tab-basics" role="tab" aria-selected="false" class="mode-btn">
+        <span>📘</span> Conceitos Básicos
+      </button>
     </nav>
 
     <div class="topbar-actions">
+      <select id="notation-select" class="notation-select" aria-label="Estilo de notação" title="Escolha como exibir os lances">
+        <option value="pt">Notação: PT (R D T B C)</option>
+        <option value="fig">Notação: Figuras (♔♕♖♗♘)</option>
+        <option value="en">Notação: EN (K Q R B N)</option>
+      </select>
       <button id="toggle-sound" class="icon-btn" title="Ativar/desativar som" aria-pressed="true">🔊</button>
       <span id="mastery-pill" class="mastery-pill" title="Jogadas clássicas dominadas">0 / 29 dominadas</span>
     </div>
@@ -46,8 +54,8 @@
       <div class="head-controls" id="head-controls"></div>
     </div>
 
-    <!-- Main 2-column Arena -->
-    <div class="arena">
+    <!-- Main 2-column Arena (Modes 1 & 2) -->
+    <div id="arena" class="arena">
       <!-- Left: Chessboard + Eval Bar + Players + Controls -->
       <section class="board-column">
         <div class="player-bar">
@@ -220,6 +228,9 @@
         </article>
       </aside>
     </div>
+
+    <!-- Basics Educational Tab (Mode 3) -->
+    <div id="basics-view" class="basics-view" hidden></div>
   </main>
 
   <footer class="site-footer">

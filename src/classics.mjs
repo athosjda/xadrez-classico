@@ -1317,5 +1317,583 @@ export const CLASSICS = [
         wrongExplain: 'Com o rei preto deslocado para d7, avance para c5 mantendo a pressão sobre o flanco da dama.'
       }
     ]
+  },
+
+  // =========================================================================
+  // 5. FINAIS DE "UNDERSTANDING CHESS ENDGAMES" (John Nunn — sem repetições)
+  // =========================================================================
+  {
+    id: 'nunn-10a-prokes-rei-ativo',
+    title: 'Rei Ativo — Estudo de L. Prokeš (1944)',
+    category: 'final',
+    difficulty: 'Avançado',
+    source: 'Understanding Chess Endgames (John Nunn) — Cap. 10 (10a), p. 28',
+    side: 'w',
+    fen: '7k/8/4K1pp/8/8/6PP/8/8 w - - 0 1',
+    intro:
+      'A estrutura de peões é totalmente simétrica — sua única vantagem é o Rei mais ativo! Encontre a manobra exata estudada por John Nunn para confinar o rei preto, criar um peão passado e dar xeque-mate após a corrida de promoções!',
+    takeaway:
+      'Um rei ativo não serve apenas para capturar peões: ele também pode aprisionar o rei inimigo na borda, transformando uma corrida de promoções em rede de xeque-mate!',
+    steps: [
+      {
+        san: 'Kf6',
+        hint: 'Não entre em f7 ainda (pois g4 g5 h5 empataria)! Aproxime o rei atacando o peão de g6 diretamente.',
+        why: '1.Rf6! é o único lance vencedor: ataca g6 e força o rei preto a ficar preso na borda em h7.',
+        wrongExplain: 'Se 1.Rf7? Rh7 2.g4 g5 3.Rf6 h5!, as pretas liquidam os peões e empatam; comece pressionando g6 diretamente com o rei.'
+      },
+      { opponent: true, san: 'Kh7', why: 'Única defesa (1...g5 2.Rg6 perde ambos os peões).' },
+      {
+        san: 'g4',
+        hint: 'Ganhe espaço na ala do rei preparando para fixar os peões pretos!',
+        why: '2.g4 avança para fixar a estrutura e impede que as pretas respirem na ala do rei.',
+        wrongExplain: 'Com o rei preto preso em h7, avance o peão de g para restringir a posição adversária.'
+      },
+      { opponent: true, san: 'g5', why: 'As pretas tentam travar os peões na ala do rei.' },
+      {
+        san: 'Kf7',
+        hint: 'Agora sim! Avance o rei à 7ª fileira trancando definitivamente o rei preto na coluna h.',
+        why: '3.Rf7! confina o rei preto em h7 e prepara a refutação surpreendente caso as pretas tentem 3...h5.',
+        wrongExplain: 'Antes de empurrar o peão de h, instale seu rei em f7 para cortar todas as fugas do rei preto.'
+      },
+      { opponent: true, san: 'h5', why: 'As pretas tentam o truque clássico de liquidar o peão de h — mas há uma refutação brilhante!' },
+      {
+        san: 'h4',
+        hint: 'Não capture em h5! Responda com uma ruptura direta criando um peão passado na coluna g!',
+        why: '4.h4! Qualquer resposta das pretas cria um peão passado imparável na coluna g enquanto o rei preto permanece vulnerável.',
+        wrongExplain: 'Capturar em h5 ou recuar desperdiça a vitória; responda 3...h5 com o golpe temático do peão da coluna h!'
+      },
+      { opponent: true, san: 'gxh4', why: 'Se 4...Rh6, 5.Rf6! vence; as pretas tentam a corrida de peões.' },
+      {
+        san: 'g5',
+        hint: 'Dispare o seu peão passado na coluna g — ele promoverá com ameaça de mate!',
+        why: '5.g5 inicia a corrida vitoriosa; a posição do rei branco em f7 tornará a promoção decisiva.',
+        wrongExplain: 'Avance imediatamente o seu peão passado de g rumo à promoção!'
+      },
+      { opponent: true, san: 'h3', why: 'As pretas correm com o peão passado de h.' },
+      {
+        san: 'g6+',
+        hint: 'Continue empurrando o peão passado com xeque!',
+        why: '6.g6+ avança com ganho de tempo dando xeque no rei preto encurralado.',
+        wrongExplain: 'Empurre o peão de g com xeque para manter o ritmo da corrida.'
+      },
+      { opponent: true, san: 'Kh6', why: 'Única casa disponível para o rei preto.' },
+      {
+        san: 'g7',
+        hint: 'A um passo da coroação!',
+        why: '7.g7 coloca o peão na 7ª fileira prestes a virar Dama.',
+        wrongExplain: 'Leve o peão de g para a 7ª fileira imediatamente.'
+      },
+      { opponent: true, san: 'h2', why: 'As pretas também chegam à 2ª fileira — mas tarde demais!' },
+      {
+        san: 'g8=Q',
+        hint: 'Promova seu peão para Dama!',
+        why: '8.g8=D coroa primeiro! Mesmo que as pretas promovam em seguida, o rei preto em h6 está em rede de mate.',
+        wrongExplain: 'Promova o peão de g7 para Dama em g8!'
+      },
+      { opponent: true, san: 'h1=Q', why: 'As pretas promovem também — mas agora você tem xeque-mate em 1!' },
+      {
+        san: 'Qg6#',
+        hint: 'Aplique o xeque-mate com a Dama apoiada pelo seu Rei ativo em f7!',
+        why: '9.Dg6#!! Xeque-mate espetacular do estudo de Prokeš: o Rei em f7 fecha g8, g7 e g6!',
+        wrongExplain: 'Aproxime sua nova Dama do rei em h6 com proteção do rei branco em f7 para dar mate imediato!'
+      }
+    ]
+  },
+
+  {
+    id: 'nunn-10b-stean-hartston',
+    title: 'Rei Ativo & Flexibilidade — Stean × Hartston (1972)',
+    category: 'final',
+    difficulty: 'Avançado',
+    source: 'Understanding Chess Endgames (John Nunn) — Cap. 10 (10b), p. 28',
+    side: 'w',
+    fen: '8/6k1/4p1p1/6Kp/5P2/6P1/7P/8 w - - 0 1',
+    intro:
+      'Exemplo prático de John Nunn: seu rei em g5 é muito ativo e seus peões são sólidos. Prepare cuidadosamente a ruptura g4 sem ceder contrajogo e infiltre o rei atrás dos peões pretos!',
+    takeaway:
+      'Em finais de peões, preserve tempos de reserva (1.h3!) para apoiar rupturas centrais e impedir que o rei adversário também fique ativo.',
+    steps: [
+      {
+        san: 'h3',
+        hint: 'Prepare um futuro g4 avançando o peão da torre apenas UMA casa (avançar duas travaria a posição!).',
+        why: '1.h3! prepara o suporte para g4. (Após 1.h4? Rf7 2.Rh6 Rf6 3.Rh7 Rf7 as brancas não progridem.)',
+        wrongExplain: 'Evite avançar h4 ou mover o rei cedo demais — dê apoio exato à futura ruptura g4 com 1.h3!'
+      },
+      { opponent: true, san: 'Kf7', why: 'Se 1...Rh7, 2.Rf6 vence o peão de e6 na hora.' },
+      {
+        san: 'Kh6',
+        hint: 'Infiltre o rei na ala do rei para impedir o rei preto de chegar a f5.',
+        why: '2.Rh6 ameaça penetrar e mantém o rei preto amarrado à defesa de g6.',
+        wrongExplain: 'Ative seu rei penetrando na 6ª fileira pela coluna h antes de avançar g4.'
+      },
+      { opponent: true, san: 'Kf6', why: 'As pretas ameaçam ativar o rei com 3...Rf5.' },
+      {
+        san: 'g4',
+        hint: 'Impeça imediatamente ...Rf5 atacando a cadeia preta com o peão da coluna g!',
+        why: '3.g4! controla f5 (mantendo o rei preto fora de jogo) e cria tensão decisiva contra h5.',
+        wrongExplain: 'Se não controlar f5 com o peão de g agora, o rei preto se ativa e iguala o final.'
+      },
+      { opponent: true, san: 'h4', why: 'Melhor tentativa prática (3...hxg4 4.hxg4 Rf7 5.g5 perde facilmente).' },
+      {
+        san: 'g5+',
+        hint: 'Avance o peão com xeque para abrir a casa g7 ao seu rei!',
+        why: '4.g5+ empurra o rei preto e libera a infiltração decisiva do seu rei atrás dos peões adversários.',
+        wrongExplain: 'Dê xeque com o peão de g para expulsar o rei preto e liberar a casa g7.'
+      },
+      { opponent: true, san: 'Kf5', why: 'As pretas atacam o peão de f4 buscando contrajogo.' },
+      {
+        san: 'Kg7',
+        hint: 'Ignore f4! Infiltre seu rei em g7 atrás do peão de g6!',
+        why: '5.Rg7! Um rei avançado penetra pela retaguarda dos peões inimigos e ganha a corrida de promoção.',
+        wrongExplain: 'Não tente defender f4; invada imediatamente g7 para capturar g6 e apoiar seu peão passado!'
+      },
+      { opponent: true, san: 'Kxf4', why: 'As pretas capturam f4 para criar o próprio peão passado em e.' },
+      {
+        san: 'Kxg6',
+        hint: 'Capture o peão em g6 liberando seu peão passado de g5!',
+        why: '6.Rxg6 abre caminho livre para o seu peão de g avançar até a coroação.',
+        wrongExplain: 'Capture o peão de g6 para liberar imediatamente seu peão passado.'
+      },
+      { opponent: true, san: 'e5', why: 'As pretas correm com o peão de e.' },
+      {
+        san: 'Kf6',
+        hint: 'Aproxime seu rei da corrida para apoiar g6 e garantir troca vencedora de damas!',
+        why: '7.Rf6! (ou 7.Rh5) prepara 8.g6 e4 9.g7 e3 10.g8=D e1=D 11.Dg4+ forçando a troca de damas e vencendo o final!',
+        wrongExplain: 'Aproxime seu rei para f6 acompanhando a promoção de g e controlando a casa e5/g5.'
+      }
+    ]
+  },
+
+  {
+    id: 'nunn-11a-ruptura-3x3',
+    title: 'Ruptura de Peões Clássica (3 contra 3)',
+    category: 'final',
+    difficulty: 'Iniciante',
+    source: 'Understanding Chess Endgames (John Nunn) — Cap. 11 (11a), p. 30',
+    side: 'w',
+    fen: '8/5ppp/8/p4PPP/8/1k6/8/1K6 w - - 0 3',
+    intro:
+      'O padrão de ruptura de peões mais famoso do xadrez! As pretas estão com um peão a mais na ala da dama, mas seu rei está longe demais da ala do rei. Sacrifique dois peões para fazer o terceiro promover imparável!',
+    takeaway:
+      'Na ruptura 3×3 (f5-g5-h5 contra f7-g7-h7), o sacrifício central g6! seguido do peão do lado oposto ao da captura cria um peão passado imparável.',
+    steps: [
+      {
+        san: 'g6',
+        hint: 'Sacrifique o peão do MEIO da formação (coluna g) para forçar um peão preto a capturar e abrir caminho!',
+        why: '3.g6!! é o golpe clássico da ruptura 3 contra 3: qualquer captura preta permitirá um segundo sacrifício que libera um peão passado.',
+        wrongExplain: 'Para romper 3 contra 3 na 5ª fileira, comece sempre avançando o peão central (g6!) para quebrar a barreira preta.'
+      },
+      { opponent: true, san: 'hxg6', why: 'As pretas capturam com o peão de h (se 3...fxg6, 4.h6! seria o lance espelhado).' },
+      {
+        san: 'f6',
+        hint: 'Agora sacrifique o peão do lado OPOSTO à captura preta para desviar o peão de g7!',
+        why: '4.f6!! Se 4...gxf6, o peão de h5 dispara livre até h8; se as pretas não capturarem, 5.fxg7 promove igualmente!',
+        wrongExplain: 'Como as pretas capturaram com o peão de h, desvie o peão de g7 sacrificando o peão da coluna f!'
+      },
+      { opponent: true, san: 'gxf6', why: 'As pretas aceitam o segundo sacrifício — mas a coluna h agora está escancarada!' },
+      {
+        san: 'h6',
+        hint: 'Dispare o peão livre da coluna h rumo à coroação!',
+        why: '5.h6! O rei preto em b3 está fora do quadrado — o peão branco promove em h8 com vitória garantida!',
+        wrongExplain: 'Agora avance o peão passado da coluna h — nenhuma peça preta consegue alcançá-lo!'
+      }
+    ]
+  },
+
+  {
+    id: 'nunn-11b-georgiev-quadrado',
+    title: 'Ruptura em Quadrado — Georgiev × Milanović (2008)',
+    category: 'final',
+    difficulty: 'Intermediário',
+    source: 'Understanding Chess Endgames (John Nunn) — Cap. 11 (11b), p. 30',
+    side: 'w',
+    fen: '8/8/2k2pp1/7p/4KP1P/6P1/8/8 w - - 0 1',
+    intro:
+      'Outra ruptura típica destacada por John Nunn: provoque a formação de um quadrado de quatro peões na ala do rei e execute o golpe tático que cria um peão passado vencedor!',
+    takeaway:
+      'Quando quatro peões formam um quadrado bloqueado, um golpe lateral (g4!) rompe a estrutura e garante um peão passado ou a queda dos peões adversários.',
+    steps: [
+      {
+        san: 'f5',
+        hint: 'Fixe a estrutura preta avançando o peão de f para atacar g6!',
+        why: '1.f5! ataca g6 e força as pretas a responderem 1...g5 (pois 1...gxf5+ 2.Rxf5 ganha facilmente o peão de f6).',
+        wrongExplain: 'Inicie o plano de ruptura pressionando g6 com o peão da coluna f.'
+      },
+      { opponent: true, san: 'g5', why: 'As pretas tentam fechar a ala formando o quadrado de quatro peões (f5, f6, g5, h5).' },
+      {
+        san: 'g4',
+        hint: 'Agora golpeie a base do quadrado avançando o peão de g3!',
+        why: '2.g4!! Se 2...hxg4, 3.h5! promove imparável! As pretas não podem aceitar o peão.',
+        wrongExplain: 'Use o peão em g3 para atacar h5: se as pretas tomarem em g4, seu peão de h dispara livre até a coroação!'
+      },
+      { opponent: true, san: 'Kd6', why: 'O rei preto precisa correr de volta para tentar segurar a coluna h.' },
+      {
+        san: 'gxh5',
+        hint: 'Capture o peão de h5 criando dois peões passados/avançados decisivos na coluna h!',
+        why: '3.gxh5! (após 3...Re7 4.hxg5 fxg5 5.Rf3 Rf7 6.Rg4 Rf6 7.h6, as brancas ganham todos os peões pretos!).',
+        wrongExplain: 'Capture em h5 agora que o rei preto recuou, abrindo caminho para o peão passado da coluna h.'
+      }
+    ]
+  },
+
+  {
+    id: 'nunn-11d-brasilia-ruptura',
+    title: 'Ruptura Brasileira — Catta Preta × De Andrade (1999)',
+    category: 'final',
+    difficulty: 'Avançado',
+    source: 'Understanding Chess Endgames (John Nunn) — Cap. 11 (11d, Brasília 1999), p. 31',
+    side: 'b',
+    fen: '8/p6k/1p6/4p3/2P1pppp/P1K1P3/5PPP/8 b - - 0 1',
+    intro:
+      'Uma partida disputada em Brasília (1999) e eternizada por John Nunn! Jogando de Pretas, você tem uma falange de quatro peões na 4ª fileira. Execute a ruptura precisa para criar um peão passado que imobiliza o rei branco!',
+    takeaway:
+      'Mesmo quando o peão passado criado por uma ruptura não promove sozinho, ele pode amarrar o rei adversário enquanto o seu próprio rei invade e decide a partida.',
+    steps: [
+      {
+        san: 'g3',
+        hint: 'Rompa imediatamente a estrutura branca sacrificando o peão de g4 (não mova o rei nem empurre h3 antes)!',
+        why: '1...g3!! é a ruptura vencedora indicada por John Nunn: obriga as brancas a abrir a posição na ala do rei.',
+        wrongExplain: 'Jogar 1...Rg6? desperdiçaria a vitória (permitindo 2.g3!); golpeie imediatamente a parede branca com 1...g3!'
+      },
+      { opponent: true, san: 'fxg3', why: 'As brancas capturam tentando conter a avalanche.' },
+      {
+        san: 'hxg3',
+        hint: 'Recapture em g3 ameaçando invadir a 2ª fileira!',
+        why: '2...hxg3! mantém a pressão (2...h3? falharia após 3.gxh3).',
+        wrongExplain: 'Recapture em g3 com o peão da coluna h para forçar nova troca e liberar o avanço em f3.'
+      },
+      { opponent: true, san: 'hxg3', why: 'As brancas precisam capturar para não perder em g2.' },
+      {
+        san: 'f3',
+        hint: 'Segundo sacrifício da ruptura! Avance o peão de f4 para desviar o peão branco de g2!',
+        why: '3...f3!! destrói o último escudo em g2 e cria um peão passado mortal em f3.',
+        wrongExplain: 'Continue a demolição sacrificando o peão de f4 em f3 para abrir passagem ao peão de e4!'
+      },
+      { opponent: true, san: 'gxf3', why: 'As brancas são obrigadas a capturar em f3.' },
+      {
+        san: 'exf3',
+        hint: 'Recapture criando o peão passado vencedor na coluna f!',
+        why: '4...exf3! O peão em f3 amarra completamente o rei branco em d2/e1 enquanto o rei preto marcha livremente para g6-g5-g4 e vence!',
+        wrongExplain: 'Recapture com o peão de e4 para cravar o peão passado decisivo em f3!'
+      }
+    ]
+  },
+
+  {
+    id: 'nunn-03-peao-torre-canto',
+    title: 'O Peão da Torre & O Empate no Canto',
+    category: 'final',
+    difficulty: 'Iniciante',
+    source: 'Understanding Chess Endgames (John Nunn) — Cap. 3 (The Rook\'s Pawn), p. 14',
+    side: 'b',
+    fen: '8/4k3/8/5K1P/8/8/8/8 b - - 0 1',
+    intro:
+      'Regra fundamental de finais (Cap. 3): o peão da torre (colunas a ou h) é a grande exceção! Jogando de Pretas, você NÃO precisa de oposição — basta alcançar o canto h8 para forçar o empate por rei afogado!',
+    takeaway:
+      'Contra um peão da torre, se o rei defensor alcançar a casa de coroação (h8 ou a8) ou apenas prender o rei adversário na coluna h, o empate é 100% garantido.',
+    steps: [
+      {
+        san: 'Kf7',
+        hint: 'Corra imediatamente em direção à coluna h (o canto h8 é sua fortaleza inexpugnável!).',
+        why: '1...Rf7! é o único lance que empata (1...Rd6? 2.Rf6! corta o rei preto para sempre).',
+        wrongExplain: 'Não se afaste da ala do rei! Aproxime-se imediatamente do peão da torre indo para f7.'
+      },
+      { opponent: true, san: 'Kg5', why: 'As brancas tentam impedir sua chegada ao canto.' },
+      {
+        san: 'Kg7',
+        hint: 'Continue marchando direto para a frente do peão da torre!',
+        why: '2...Rg7 garante a chegada à coluna h (h7 e h8).',
+        wrongExplain: 'Mova o rei para g7 rumo à casa salvadora h8!'
+      },
+      { opponent: true, san: 'h6+', why: 'As brancas dão xeque tentando empurrá-lo para longe.' },
+      {
+        san: 'Kh7',
+        hint: 'Entre na coluna h bloqueando o peão na cara dele!',
+        why: '3...Rh7 bloqueia o peão e garante o controle absoluto do canto h8.',
+        wrongExplain: 'Fique diretamente à frente do peão na coluna h (h7 ou h8) — jamais abandone o canto!'
+      },
+      { opponent: true, san: 'Kh5', why: 'As brancas tentam expulsar seu rei de h7.' },
+      {
+        san: 'Kh8',
+        hint: 'Recue exatamente para o canto h8!',
+        why: '4...Rh8! instala o rei na casa de promoção; as brancas não têm como tirá-lo sem afogar.',
+        wrongExplain: 'Recue para o canto h8 — lá seu rei é inexpulsável!'
+      },
+      { opponent: true, san: 'Kg6', why: 'As brancas avançam tentando forçar a vitória.' },
+      {
+        san: 'Kg8',
+        hint: 'Oscile calmamente entre h8 e g8!',
+        why: '5...Rg8 mantém contato com o canto h8; se 6.h7+ Rh8, o próximo lance 7.Rh6 será rei afogado!',
+        wrongExplain: 'Mantenha o rei preso às casas g8 e h8 sem nunca sair da 8ª fileira.'
+      },
+      { opponent: true, san: 'h7+', why: 'Última tentativa das brancas.' },
+      {
+        san: 'Kh8',
+        hint: 'Volte ao canto h8 selando o empate teórico!',
+        why: '6...Rh8! Empate completo: se 7.Rh6 é rei afogado, e se o rei branco sair de g6 o peão cai!',
+        wrongExplain: 'Entre em h8 para forçar o empate imediato por rei afogado ou queda do peão.'
+      }
+    ]
+  },
+
+  {
+    id: 'nunn-05-ombreada-shouldering',
+    title: 'Ombreada ("Shouldering Away")',
+    category: 'final',
+    difficulty: 'Intermediário',
+    source: 'Understanding Chess Endgames (John Nunn) — Cap. 5 (Shouldering Away), p. 18',
+    side: 'w',
+    fen: '8/8/3k4/5K2/7P/8/8/8 w - - 0 1',
+    intro:
+      'Se você empurrar 1.h5? agora, o rei preto chega a f8 e empata no canto! Use a técnica clássica da "Ombreada" (Cap. 5): use o corpo do seu próprio Rei para barrar fisicamente o rei preto longe da ala do rei!',
+    takeaway:
+      'Na "Ombreada" (Shouldering Away), mover o rei para bloquear o caminho do rei inimigo vale mais do que avançar o peão imediatamente.',
+    steps: [
+      {
+        san: 'Kf6',
+        hint: 'NÃO avance o peão ainda (1.h5? Re7 2.Rg6 Rf8 empata)! Use seu rei para cortar a passagem do rei preto pela casa e7!',
+        why: '1.Rf6!! é a perfeita "Ombreada": impede 1...Re7 e mantém o rei preto barrado para fora da zona de empate em g8/h8.',
+        wrongExplain: 'Avançar 1.h5? permite ao rei preto correr para e7-f8 e empatar no canto! Use seu rei em f6 para dar uma "ombreada" nele.'
+      },
+      { opponent: true, san: 'Kd7', why: 'Barrado em e7, o rei preto tenta contornar pela 7ª fileira.' },
+      {
+        san: 'Kf7',
+        hint: 'Continue dando a ombreada! Impeça o rei preto de alcançar e8 ou e7 avançando o rei para a 7ª fileira!',
+        why: '2.Rf7! sela definitivamente e8, e7 e e6 — o rei preto jamais chegará ao canto h8!',
+        wrongExplain: 'Mantenha o bloqueio físico com seu rei em f7 para cortar o rei preto da coluna e.'
+      },
+      { opponent: true, san: 'Kd6', why: 'Sem passagem, o rei preto não consegue se aproximar do peão de h.' },
+      {
+        san: 'h5',
+        hint: 'Agora que o rei preto está definitivamente bloqueado fora da zona de empate, dispare o peão!',
+        why: '3.h5! Vitória fácil: o rei branco controla g8/h8 e escolta o peão da torre até a promoção!',
+        wrongExplain: 'Com o rei adversário bloqueado à distância, agora sim é hora de avançar o peão de h!'
+      }
+    ]
+  },
+
+  {
+    id: 'nunn-06-geometria-reti',
+    title: 'Geometria do Rei — Estudo Imortal de Réti (1921)',
+    category: 'final',
+    difficulty: 'Intermediário',
+    source: 'Understanding Chess Endgames (John Nunn) — Cap. 6 (King Geometry), p. 20',
+    side: 'w',
+    fen: '7K/8/k1P5/7p/8/8/8/8 w - - 0 1',
+    intro:
+      'O estudo de final mais célebre da história do xadrez! Parece impossível alcançar o peão preto de h5, mas no tabuleiro uma diagonal tem o MESMO número de lances que uma linha reta! Persiga DOIS objetivos ao mesmo tempo andando na diagonal!',
+    takeaway:
+      'A Geometria de Réti ensina uma verdade mágica do xadrez: o rei percorre a diagonal no mesmo tempo da reta, podendo ameaçar duas metas distantes simultaneamente!',
+    steps: [
+      {
+        san: 'Kg7',
+        hint: 'Não corra em linha reta pela coluna h! Caminhe na DIAGONAL para se aproximar do peão de h5 e do seu próprio peão c6 ao mesmo tempo!',
+        why: '1.Rg7!! inicia a caminhada diagonal mágica de Réti: aproxima-se simultaneamente do peão preto de h e do peão branco em c6.',
+        wrongExplain: 'Em linha reta pela coluna h você nunca alcança o peão preto. Ande em diagonal (Rg7!) perseguindo os dois objetivos juntos!'
+      },
+      { opponent: true, san: 'h4', why: 'As pretas disparam com o peão passado de h.' },
+      {
+        san: 'Kf6',
+        hint: 'Continue na diagonal! Agora você ameaça tanto alcançar o peão de h quanto apoiar c6-c7-c8!',
+        why: '2.Rf6! Se 2...h3, 3.Re7! Rb6 4.Rd7 promove junto; por isso as pretas precisam perder tempo parando c6.',
+        wrongExplain: 'Mantenha a marcha diagonal (Rf6!) ameaçando entrar em e7 para escoltar seu peão de c6.'
+      },
+      { opponent: true, san: 'Kb6', why: 'As pretas precisam atacar c6 antes que seu rei o proteja (2...h3 3.Re7 empata).' },
+      {
+        san: 'Ke5',
+        hint: 'Mais um passo diagonal! Ameaça 4.Rd6 protegendo c6 e ainda entra no quadrado do peão de h!',
+        why: '3.Re5!! A beleza pura de Réti: se 3...h3, 4.Rd6! promove junto; se 3...Rxc6, seu rei alcança o peão de h!',
+        wrongExplain: 'Continue em diagonal para e5 — de lá você ameaça defender c6 com Rd6 E entrar no quadrado do peão de h!'
+      },
+      { opponent: true, san: 'Kxc6', why: 'As pretas capturam c6 para evitar sua promoção.' },
+      {
+        san: 'Kf4',
+        hint: 'Agora entre no quadrado do peão de h para capturá-lo e garantir o empate milagroso!',
+        why: '4.Rf4!! O rei branco entrou no quadrado do peão preto (h4-h1) e o capturará facilmente — o empate imortal de Richard Réti!',
+        wrongExplain: 'Desça para f4 entrando no quadrado do peão de h4 para segurar o empate!'
+      }
+    ]
+  },
+
+  {
+    id: 'nunn-13-oposicao-distante',
+    title: 'Oposição Distante (Defesa Exata)',
+    category: 'final',
+    difficulty: 'Intermediário',
+    source: 'Understanding Chess Endgames (John Nunn) — Cap. 13 (Distant Opposition), p. 34',
+    side: 'b',
+    fen: '8/3k4/8/8/8/3P4/4K3/8 b - - 0 1',
+    intro:
+      'Quando os reis ainda estão longe, tomar a casa certa à distância decide o final! Jogando de Pretas com um peão a menos, tome a Oposição Distante (número ímpar de casas vazias entre os reis na mesma coluna) para segurar o empate!',
+    takeaway:
+      'Na Oposição Distante, deixar um número ímpar de casas (3 ou 5) entre os reis na mesma coluna permite converter a defesa em oposição direta assim que o rei inimigo avançar.',
+    steps: [
+      {
+        san: 'Ke8',
+        hint: 'Não vá para e6 (perderia a oposição!). Coloque seu rei na mesma coluna do rei branco deixando 5 casas vazias (número ímpar) entre eles!',
+        why: '1...Re8!! toma a Oposição Distante (e8 × e2 = 5 casas entre eles). Assim, a cada passo do rei branco, você espelha e garante a oposição direta!',
+        wrongExplain: 'Aproximar direto para e6 ou d6 cede a oposição às brancas! Recue para a 8ª fileira na mesma coluna do rei branco (oposição distante).'
+      },
+      { opponent: true, san: 'Ke3', why: 'As brancas avançam tentando conquistar as casas-chave à frente do peão.' },
+      {
+        san: 'Ke7',
+        hint: 'Espelhe o avanço mantendo um número ímpar de casas (agora 3) entre os reis!',
+        why: '2...Re7! mantém a oposição distante (e7 × e3 = 3 casas vazias), impedindo qualquer infiltração branca.',
+        wrongExplain: 'Mantenha-se na mesma coluna com 3 casas de distância (Re7!) para conservar a oposição.'
+      },
+      { opponent: true, san: 'Ke4', why: 'As brancas dão mais um passo tentando tomar a oposição.' },
+      {
+        san: 'Ke6',
+        hint: 'Agora converta em Oposição Direta (1 casa vazia entre os reis)!',
+        why: '3...Re6! Oposição direta conquistada! O rei branco não consegue invadir à frente do peão — empate teórico assegurado!',
+        wrongExplain: 'Fique diretamente em frente ao rei branco em e6 (1 casa entre os reis) para travar o avanço!'
+      }
+    ]
+  },
+
+  {
+    id: 'nunn-26-bispo-cor-errada',
+    title: 'Peão da Torre e Bispo da Cor Errada',
+    category: 'final',
+    difficulty: 'Iniciante',
+    source: 'Understanding Chess Endgames (John Nunn) — Cap. 26 (Wrong Bishop), p. 64',
+    side: 'b',
+    fen: '8/5k2/8/6KP/8/5B2/8/8 b - - 0 1',
+    intro:
+      'Um dos finais teóricos mais famosos do xadrez! As brancas têm um Bispo inteiro e um peão a mais — mas o bispo anda em casas CLARAS e a casa de coroação h8 é ESCURA! Corra para h8 e prove que o bispo da cor errada não consegue vencer!',
+    takeaway:
+      'Bispo + Peão da Torre só vencem se o bispo controlar a cor da casa de promoção (ou se o rei defensor for impedido de alcançar o canto). Com o bispo da cor errada, o canto é empate absoluto!',
+    steps: [
+      {
+        san: 'Kg7',
+        hint: 'Corra imediatamente rumo ao canto seguro h8 (casa escura, invisível para o bispo branco de casas claras)!',
+        why: '1...Rg7! garante a entrada no canto h8 antes que as brancas consigam bloquear o acesso.',
+        wrongExplain: 'A única salvação é alcançar o canto h8 (casa escura) — avance direto para g7!'
+      },
+      { opponent: true, san: 'h6+', why: 'As brancas avançam o peão dando xeque.' },
+      {
+        san: 'Kh8',
+        alt: ['Kh7'],
+        hint: 'Entre definitivamente no canto escuro h8!',
+        why: '2...Rh8! Como o bispo branco só anda em casas claras, ele jamais poderá dar xeque em h8 para expulsar seu rei!',
+        wrongExplain: 'Ocupe o canto h8 imediatamente — o bispo de casas claras não consegue atacá-lo lá.'
+      },
+      { opponent: true, san: 'Kg6', why: 'As brancas aproximam o rei tentando encurralá-lo.' },
+      {
+        san: 'Kg8',
+        hint: 'Oscile apenas entre h8 e g8!',
+        why: '3...Rg8 mantém o rei colado à fortaleza de h8.',
+        wrongExplain: 'Fique entre h8 e g8 — qualquer tentativa branca de tirar g8 levará ao afogamento!'
+      },
+      { opponent: true, san: 'Bd5+', why: 'O bispo tenta expulsar seu rei com xeque em casas claras.' },
+      {
+        san: 'Kh8',
+        hint: 'Volte tranquilamente para o abrigo inatacável em h8!',
+        why: '4...Rh8! Fortaleza completa: o bispo de casas claras nunca controla h8, logo as brancas só conseguem afogar seu rei ou perder o peão — empate teórico!',
+        wrongExplain: 'Recue para a casa escura h8 — lá o bispo branco jamais poderá incomodá-lo!'
+      }
+    ]
+  },
+
+  {
+    id: 'nunn-51-empate-vancura',
+    title: 'Defesa de Vančura (Torre + Peão da Torre × Torre)',
+    category: 'final',
+    difficulty: 'Avançado',
+    source: 'Understanding Chess Endgames (John Nunn) — Cap. 51 (Vančura Draw), p. 120',
+    side: 'b',
+    fen: 'R7/5k2/P7/1K6/8/8/5r2/8 b - - 0 1',
+    intro:
+      'Além de Philidor, existe um segundo empate fundamental nos finais de torres: a Defesa de Vančura (1924)! Quando a torre branca está na frente do peão da torre (a6), ataque o peão LATERALMENTE pela 6ª fileira para impedir que o rei branco escape!',
+    takeaway:
+      'Na Defesa de Vančura, atacar o peão de a6 lateralmente (Tf6!) obriga o rei branco a ficar vigiando o peão — se o peão avançar para a7, a torre preta volta para a6 e os xeques laterais garantem o empate.',
+    steps: [
+      {
+        san: 'Rf6',
+        hint: 'Coloque sua torre na 6ª fileira atacando o peão de a6 LATERALMENTE de longe (evitando que o rei branco se abrigue)!',
+        why: '1...Tf6!! é o lance clássico de Vančura: ataca o peão de a6 à distância e mantém a coluna f pronta para xeques laterais.',
+        wrongExplain: 'A ideia de Vančura é atacar o peão de a6 lateralmente pela 6ª fileira a partir da coluna f!'
+      },
+      { opponent: true, san: 'a7', why: 'As brancas avançam o peão para a 7ª fileira tentando libertar a torre de a8.' },
+      {
+        san: 'Rf5+',
+        hint: 'Dê xeque lateral no rei branco para mantê-lo longe do peão!',
+        why: '2...Tf5+! inicia os xeques laterais à distância, obrigando o rei branco a escolher uma casa menos ativa.',
+        wrongExplain: 'Antes de voltar à coluna a, dê xeque lateral no rei branco pela 5ª fileira!'
+      },
+      { opponent: true, san: 'Kb6', why: 'O rei branco tenta se aproximar do peão de a7.' },
+      {
+        san: 'Rf6+',
+        hint: 'Mais um xeque lateral impedindo o rei branco de entrar em b7!',
+        why: '3...Tf6+ empurra o rei branco para longe de a7 sem ceder o controle da 6ª fileira.',
+        wrongExplain: 'Continue os xeques laterais na 6ª fileira para impedir o rei branco de apoiar a promoção.'
+      },
+      { opponent: true, san: 'Kc5', why: 'O rei branco tenta escapar dos xeques descendo.' },
+      {
+        san: 'Ra6',
+        hint: 'Agora coloque sua torre atrás do peão em a6, paralisando totalmente a torre branca em a8!',
+        why: '4...Ta6! Empate técnico de Vančura garantido: o peão está bloqueado por trás e a torre branca fica presa em a8 para sempre!',
+        wrongExplain: 'Com o rei branco afastado para c5, passe sua torre para a6 atacando o peão por trás!'
+      }
+    ]
+  },
+
+  {
+    id: 'nunn-97-afogamento-salvador',
+    title: 'A Torre Louca (Rei Afogado Salvador)',
+    category: 'final',
+    difficulty: 'Intermediário',
+    source: 'Understanding Chess Endgames (John Nunn) — Cap. 97 (Stalemate), p. 220',
+    side: 'b',
+    fen: '7k/5Q2/6P1/7K/8/8/r7/8 b - - 0 1',
+    intro:
+      'Capítulo de Ideias Táticas de John Nunn! Você está enfrentando Dama + peão em g6 contra apenas uma Torre, com mate ameaçado em f8 e h7. Observe que seu rei em h8 não tem nenhuma casa — use a "Torre Louca" para forçar o Rei Afogado!',
+    takeaway:
+      'Quando seu rei está completamente sem movimentos, uma peça restante pode se tornar uma "peça louca" (desperado) oferecendo-se em sacrifício com xeques infinitos: se for capturada, é Rei Afogado!',
+    steps: [
+      {
+        san: 'Ra5+',
+        hint: 'Dê xeque com a torre pela 5ª fileira — sem deixar tempo para as brancas aplicarem mate!',
+        why: '1...Ta5+! salva imediatamente a partida mantendo a iniciativa com xeque enquanto seu rei em h8 está sem casas.',
+        wrongExplain: 'Qualquer lance sem xeque leva mate imediato em f8 ou h7! Dê xeque no rei branco pela 5ª fileira.'
+      },
+      { opponent: true, san: 'Kh6', why: 'As brancas sobem o rei ameaçando Dg7# e Dh7#!' },
+      {
+        san: 'Rh5+',
+        hint: 'Sacrifique a torre bem na cara do rei branco! Note que o peão branco em g6 BLOQUEIA a dama branca de capturar em h5!',
+        why: '2...Th5+!! O golpe genial do Rei Afogado: a dama branca em f7 está bloqueada pelo próprio peão de g6, então após 3.Rxh5 o rei preto em h8 fica 100% AFOGADO (empate)!',
+        wrongExplain: 'Ofereça sua torre em sacrifício dando xeque em h5: se o rei branco capturar, seu rei em h8 fica afogado!'
+      },
+      { opponent: true, san: 'Kxh5', why: 'Ao capturar a torre, o rei preto em h8 fica sem nenhum lance legal — EMPATE POR REI AFOGADO!' }
+    ]
+  },
+
+  {
+    id: 'nunn-99-subpromocao-cavalo',
+    title: 'Subpromoção Salvadora (Promover para Cavalo!)',
+    category: 'final',
+    difficulty: 'Intermediário',
+    source: 'Understanding Chess Endgames (John Nunn) — Cap. 99 (Underpromotion), p. 224',
+    side: 'w',
+    fen: '8/5P2/4q1k1/8/8/7p/7P/7K w - - 0 1',
+    intro:
+      'Nem sempre promover para Dama é a melhor escolha! Se você jogar 1.f8=D?? aqui, leva mate imediato com 1...De1+ 2.Df1 Dxf1#! Encontre a subpromoção tática que vira completamente a partida!',
+    takeaway:
+      'A subpromoção para Cavalo (f8=C+!) é a única peça que faz movimentos diferentes da Dama — frequentemente decidindo finais com garfos reais sobre Rei e Dama!',
+    steps: [
+      {
+        san: 'f8=N+',
+        hint: 'NÃO promova para Dama (senão leva mate em e1)! Promova seu peão para uma peça que dê XEQUE e ataque a dama preta em e6 ao mesmo tempo!',
+        why: '1.f8=C+!! Subpromoção genial com Garfo Real: dá xeque no rei em g6 e ataca a dama em e6 ao mesmo tempo, evitando o mate em e1!',
+        wrongExplain: 'Promover para Dama (f8=D??) permite 1...De1+ seguido de mate! Escolha a subpromoção que dá xeque com garfo sobre Rei e Dama.'
+      },
+      { opponent: true, san: 'Kg5', why: 'O rei preto precisa sair do xeque, abandonando a dama.' },
+      {
+        san: 'Nxe6+',
+        hint: 'Capture a dama adversária com xeque selando a vitória!',
+        why: '2.Cxe6+ captura a dama com xeque e garante a vitória limpa graças à subpromoção para Cavalo!',
+        wrongExplain: 'Agora capture a dama preta em e6 com seu novo Cavalo!'
+      }
+    ]
   }
 ];

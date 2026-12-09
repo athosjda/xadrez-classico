@@ -5,11 +5,11 @@ WebApp interativo de aprendizado de xadrez 100% local no navegador (sem servidor
 ## Modos de Jogo
 
 ### 1. 🎓 Treino de Jogadas Clássicas (Sorteio & Desenvolvimento Interativo)
-- **Acervo com 29 jogadas clássicas** organizadas em 4 categorias:
+- **Acervo com 42 jogadas clássicas** organizadas em 4 categorias:
   - **Aberturas Clássicas** (*Xadrez Básico*, Cap. IV): Abertura Italiana (Giuoco Piano), Abertura Espanhola (Ruy López), Ataque Fegatello, Abertura Escocesa, Gambito Evans, Gambito do Rei, Gambito da Dama Recusado, Defesa Siciliana (Variante do Dragão), Defesa Francesa, Defesa Caro-Kann e Defesa Índia do Rei.
   - **Tática & Elementos de Combinação** (*Xadrez Básico*, Cap. III): Mate de Légal, Mate Sufocado (Legado de Philidor), Mate de Anastasia, Sacrifício Grego em h7, Mate de Corredor, Desvio do Defensor da 8ª Fileira, Ataque Duplo do Cavalo e Torres na Sétima Horizontal.
   - **Partidas Imortais & Mestres** (*Xadrez Básico*, Cap. IV e V): Partida da Ópera (Paul Morphy, 1858), Steinitz × von Bardeleben (Hastings, 1895), A Partida Imortal (Anderssen, 1851), A Sempre-Viva (Anderssen, 1852), Botvinnik × Capablanca (AVRO, 1938) e Lasker × Bauer (1889).
-  - **Finais Clássicos Essenciais** (*Xadrez Básico*, Cap. II): Posição de Lucena (Ponte), Posição de Philidor (Defesa na 6ª Fileira), Oposição & Regra da 6ª Horizontal e Manobra de Triangulação (*Zugzwang*).
+  - **Finais Clássicos Essenciais** (*Xadrez Básico*, Cap. II + *Understanding Chess Endgames*, John Nunn): Posição de Lucena, Posição de Philidor, Oposição & Regra da 6ª Horizontal, Triangulação (*Zugzwang*), Rei Ativo (Prokeš 1944 e Stean × Hartston 1972), Rupturas de Peões (3×3, Quadrado Georgiev e Brasília 1999), Peão da Torre & Empate no Canto, Ombreada (*Shouldering Away*), Geometria do Rei (Estudo de Réti), Oposição Distante, Bispo da Cor Errada, Defesa de Vančura, Torre Louca (Rei Afogado) e Subpromoção para Cavalo.
 - **Fluxo pedagógico de 2 tentativas por lance**:
   - **1º erro**: a peça volta automaticamente e o treinador explica o motivo do erro (combinando explicação clássica + análise do Stockfish 17.1) com uma dica direcional para tentar novamente.
   - **2º erro**: a jogada correta é revelada com seta destacada no tabuleiro e explicação completa do porquê ela é a certa.

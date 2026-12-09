@@ -13,6 +13,7 @@ import {
   explainClassicMistake,
   evaluatePlayerMove,
   explainOpponentMoveForReasoning,
+  buildNextMoveHint,
   computeReviewSummary
 } from './coach.mjs';
 import { mountBasicsView } from './basics.mjs';
@@ -73,10 +74,13 @@ const state = {
   oppTemplate: null,
   oppInitialFen: '',
   oppPlayerColor: 'w',
-  oppLevel: 'clube',
+  oppLevel: 'iniciante',
   oppGame: new Chess(),
   oppPrediction: null,
   oppInitialWhiteCp: 0,
+  oppHintLines: null, // Stockfish MultiPV lines for player's current turn
+  oppHint: null,      // Built graduated hint object for current level
+  oppShowHintArrow: true,
   oppRecords: [], // { ply, moveNumber, color, san, lan, from, to, beforeFen, afterFen, grade, badge, symbol, lossCp, bestUci, bestSan, whiteCpAfter, evalEntryAfter, turnAfter, reviewText }
   oppOutcome: null, // { code: 'vitoria'|'derrota'|'empate', title, reason }
   oppLastBadge: null,
@@ -223,6 +227,7 @@ function renderBoardAndChrome() {
   let badge = null;
   let flashError = null;
   let revealSquares = null;
+  let focusSquare = null;
 
   if (isClassics) {
     const hist = state.classicGame.history({ verbose: true });
@@ -257,6 +262,14 @@ function renderBoardAndChrome() {
     const hist = state.oppGame.history({ verbose: true });
     lastMove = hist.at(-1) || null;
     badge = state.oppLastBadge;
+    if (!state.busy && state.oppGame.turn() === state.oppPlayerColor && state.oppHint?.enabled) {
+      if (state.oppHint.arrow && state.oppShowHintArrow) {
+        arrows.push(state.oppHint.arrow);
+      }
+      if (state.oppHint.focusSquare) {
+        focusSquare = state.oppHint.focusSquare;
+      }
+    }
   }
 
   const playerSide = isClassics ? state.classicPlay?.side : state.oppPlayerColor;
@@ -271,6 +284,7 @@ function renderBoardAndChrome() {
     badge,
     flashError,
     revealSquares,
+    focusSquare,
     interactive: !isReview && !state.busy,
     playerTurnOnly: playerSide
   });
@@ -763,12 +777,83 @@ function finishClassicPlay(lastWhy = '') {
 // ============================================================================
 // MODE 2: ADVERSÁRIO SITUACIONAL (STOCKFISH) + REVISÃO PÓS-PARTIDA
 // ============================================================================
+function renderNextMoveHintUI() {
+  const card = $('next-hint-card');
+  if (state.mode !== 'opponent' || state.oppPhase !== 'play' || state.oppGame.isGameOver()) {
+    card.hidden = true;
+    return;
+  }
+
+  card.hidden = false;
+  const level = state.oppLevel;
+  card.className = `card hint-card hint-level-${level}`;
+
+  const hint = buildNextMoveHint(state.oppGame.fen(), state.oppHintLines, level);
+  state.oppHint = hint;
+
+  if (!hint) {
+    card.hidden = true;
+    return;
+  }
+
+  const pillEl = $('hint-level-pill');
+  pillEl.textContent = hint.badge;
+  pillEl.className = `quality-pill ${level === 'iniciante' ? 'pill-bom' : level === 'clube' ? 'pill-neutro' : level === 'avancado' ? 'pill-okay' : 'pill-neutro'}`;
+
+  $('hint-title').textContent = localizeProseNotation(hint.title);
+  $('hint-body').textContent = localizeProseNotation(hint.body);
+
+  const actionsEl = $('hint-actions');
+  actionsEl.replaceChildren();
+  if (level === 'iniciante' && hint.arrow) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'secondary-btn';
+    btn.textContent = state.oppShowHintArrow ? '🙈 Ocultar seta no tabuleiro' : '👁 Mostrar seta no tabuleiro';
+    btn.onclick = () => {
+      state.oppShowHintArrow = !state.oppShowHintArrow;
+      renderNextMoveHintUI();
+      renderBoardAndChrome();
+    };
+    actionsEl.append(btn);
+  }
+}
+
+async function refreshPlayerNextHint(token) {
+  if (state.mode !== 'opponent' || state.oppPhase !== 'play' || state.oppGame.isGameOver()) return;
+  if (state.oppGame.turn() !== state.oppPlayerColor) return;
+
+  if (state.oppLevel === 'mestre') {
+    state.oppHintLines = null;
+    renderNextMoveHintUI();
+    renderBoardAndChrome();
+    return;
+  }
+
+  state.oppHintLines = null;
+  renderNextMoveHintUI();
+  setEngineStatus('Preparando dica da próxima jogada...');
+  try {
+    const res = await engine.analyze(state.oppGame.fen(), { depth: 9, multiPV: 2 });
+    if (state.sessionToken !== token || state.mode !== 'opponent' || state.oppPhase !== 'play') return;
+    state.oppHintLines = res.lines;
+    renderNextMoveHintUI();
+    renderBoardAndChrome();
+  } catch {
+    // Non-fatal
+  } finally {
+    if (state.sessionToken === token) setEngineStatus('Stockfish 17.1 pronto');
+  }
+}
+
 async function startNewSituationalMatch(reuseCurrentTemplate = false) {
   const token = nextSession();
   state.oppPhase = 'play';
   state.oppRecords = [];
   state.oppOutcome = null;
   state.oppLastBadge = null;
+  state.oppHintLines = null;
+  state.oppHint = null;
   state.reviewCursor = 0;
 
   let chosen;
@@ -795,6 +880,7 @@ async function startNewSituationalMatch(reuseCurrentTemplate = false) {
   $('review-nav').hidden = true;
   $('match-controls-card').hidden = false;
   $('coach-card').hidden = false;
+  renderNextMoveHintUI();
   updateEvalBar(0, false);
 
   // Update Mission Card
@@ -815,16 +901,16 @@ async function startNewSituationalMatch(reuseCurrentTemplate = false) {
   setCoachCard({
     label: 'INÍCIO DA PARTIDA SITUACIONAL',
     title: 'Analise o tabuleiro e faça seu primeiro lance',
-    body: 'A cada movimento seu, vou indicar se foi Bom, Okay ou Ruim. A cada resposta do adversário, darei uma dica para você raciocinar sobre a intenção dele.',
+    body: 'A cada movimento seu, vou indicar se foi Bom, Okay ou Ruim. A cada resposta do adversário, darei uma dica para você raciocinar — e o guia de próxima jogada se adapta ao nível de dificuldade!',
     tone: 'info'
   });
 
   renderBoardAndChrome();
 
-  // Analyze initial FEN with Stockfish to set accurate Victory/Draw prediction
+  // Analyze initial FEN with Stockfish (MultiPV 2) to set Victory/Draw prediction AND initial graduated hint!
   setEngineStatus('Stockfish avaliando posição inicial...');
   try {
-    const res = await engine.analyze(chosen.fen, { depth: 11, multiPV: 1 });
+    const res = await engine.analyze(chosen.fen, { depth: 11, multiPV: 2 });
     if (state.sessionToken !== token || state.mode !== 'opponent') return;
     const posTurn = state.oppGame.turn();
     state.oppInitialWhiteCp = res.best ? toWhiteCp(res.best, posTurn) : 0;
@@ -835,6 +921,11 @@ async function startNewSituationalMatch(reuseCurrentTemplate = false) {
     $('pred-theme').textContent = `Avaliação: ${formatScore(res.best, chosen.side, posTurn)}`;
     $('pred-headline').textContent = pred.headline;
     $('pred-detail').textContent = pred.detail;
+
+    // Populate initial next-move coaching hint using the same Stockfish analysis
+    state.oppHintLines = res.lines;
+    renderNextMoveHintUI();
+    renderBoardAndChrome();
   } catch {
     const fallback = describeInitialPrediction(null, state.oppGame.turn(), chosen.side, chosen.template);
     state.oppPrediction = fallback;
@@ -880,6 +971,8 @@ async function submitOpponentModePlayerMove(from, to, promotion) {
   state.oppRecords.push(record);
   state.busy = true;
   state.oppLastBadge = null;
+  state.oppHint = null;
+  state.oppHintLines = null;
   renderBoardAndChrome();
 
   // Evaluate player's move with Stockfish
@@ -900,21 +993,31 @@ async function submitOpponentModePlayerMove(from, to, promotion) {
       record.whiteCpAfter = toWhiteCp(evalData.played, move.color);
     }
 
-    state.oppLastBadge = {
-      square: move.to,
-      text: assessed.symbol,
-      kind: assessed.grade,
-      title: assessed.inGameTitle
-    };
+    if (state.oppLevel !== 'mestre') {
+      state.oppLastBadge = {
+        square: move.to,
+        text: assessed.symbol,
+        kind: assessed.grade,
+        title: assessed.inGameTitle
+      };
 
-    setCoachCard({
-      label: 'SEU MOVIMENTO',
-      title: assessed.inGameTitle,
-      body: assessed.inGameHint,
-      tone: assessed.grade,
-      pill: assessed.badge,
-      pillKind: assessed.grade
-    });
+      setCoachCard({
+        label: 'SEU MOVIMENTO',
+        title: assessed.inGameTitle,
+        body: assessed.inGameHint,
+        tone: assessed.grade,
+        pill: assessed.badge,
+        pillKind: assessed.grade
+      });
+    } else {
+      state.oppLastBadge = null;
+      setCoachCard({
+        label: 'SEU MOVIMENTO · MESTRE',
+        title: `${ptSan(move.san)} jogado`,
+        body: 'Aguardando resposta do adversário (dicas desativadas no nível Mestre).',
+        tone: 'info'
+      });
+    }
     renderBoardAndChrome();
   } catch {
     // Continue game even if eval fails
@@ -983,19 +1086,30 @@ async function submitOpponentModePlayerMove(from, to, promotion) {
 
     if (checkAndFinishOpponentMatch()) return;
 
-    // Show Socratic reasoning hint for the opponent's move, keeping a quick recap of player's last move!
+    // Show Socratic reasoning hint for the opponent's move (scaled down in Mestre), keeping a quick recap of player's last move!
     const playerRec = record;
-    setCoachCard({
-      label: 'RESPOSTA DO ADVERSÁRIO · RACIOCINE',
-      title: oppReasoning.title,
-      body: oppReasoning.hint,
-      tone: oppReasoning.qualityKind === 'bom' ? 'bom' : 'info',
-      pill: oppReasoning.qualityTag,
-      pillKind: oppReasoning.qualityKind,
-      extraHtml: `<strong>Seu último lance (${ptSan(playerRec.san)}):</strong> classificado como <strong>${playerRec.badge}</strong>.`
-    });
+    if (state.oppLevel === 'mestre') {
+      setCoachCard({
+        label: 'LANCE DO ADVERSÁRIO · MESTRE',
+        title: `Adversário jogou ${ptSan(oppMove.san)}`,
+        body: 'Nível Mestre: dicas desativadas durante a partida. Avalie a resposta por conta própria e jogue!',
+        tone: 'info',
+        extraHtml: `<strong>Seu último lance (${ptSan(playerRec.san)}):</strong> registrado.`
+      });
+    } else {
+      setCoachCard({
+        label: 'RESPOSTA DO ADVERSÁRIO · RACIOCINE',
+        title: oppReasoning.title,
+        body: oppReasoning.hint,
+        tone: oppReasoning.qualityKind === 'bom' ? 'bom' : 'info',
+        pill: oppReasoning.qualityTag,
+        pillKind: oppReasoning.qualityKind,
+        extraHtml: `<strong>Seu último lance (${ptSan(playerRec.san)}):</strong> classificado como <strong>${playerRec.badge}</strong>.`
+      });
+    }
 
     renderBoardAndChrome();
+    refreshPlayerNextHint(token);
   } catch (err) {
     state.busy = false;
     setEngineStatus('Erro temporário no motor');
@@ -1103,6 +1217,7 @@ function enterPostGameReview(outcome) {
 
   $('match-controls-card').hidden = true;
   $('coach-card').hidden = true;
+  $('next-hint-card').hidden = true;
   $('review-summary-card').hidden = false;
   $('review-nav').hidden = false;
 
@@ -1273,6 +1388,7 @@ function switchMode(newMode) {
     $('drill-progress-wrap').hidden = false;
     $('prediction-box').hidden = true;
     $('match-controls-card').hidden = true;
+    $('next-hint-card').hidden = true;
     $('review-summary-card').hidden = true;
     $('review-nav').hidden = true;
     $('coach-card').hidden = false;
@@ -1341,6 +1457,7 @@ notationSel.onchange = (e) => {
       goToReviewPly(state.reviewCursor);
     } else {
       if (state.lastCoachSpec) setCoachCard(state.lastCoachSpec);
+      renderNextMoveHintUI();
       renderBoardAndChrome();
     }
   }
@@ -1377,8 +1494,17 @@ $('play-selector').onchange = () => {
   if (play) loadClassicPlay(play);
 };
 
+$('opp-level').value = state.oppLevel;
 $('opp-level').onchange = (e) => {
   state.oppLevel = e.target.value;
+  if (state.mode === 'opponent' && state.oppPhase === 'play') {
+    if (state.oppLevel !== 'mestre' && !state.oppHintLines && !state.busy) {
+      refreshPlayerNextHint(state.sessionToken);
+    } else {
+      renderNextMoveHintUI();
+      renderBoardAndChrome();
+    }
+  }
 };
 
 $('btn-offer-draw').onclick = handleOfferDraw;

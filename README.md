@@ -20,7 +20,11 @@ WebApp interativo de aprendizado de xadrez 100% local no navegador (sem servidor
 - **Dicas em cada lance**:
   - **Seus lances**: classificados em **Bom**, **Okay** ou **Ruim**, com pista pedagógica sem estragar o raciocínio.
   - **Lances do adversário (Stockfish)**: dicas reflexivas que destacam ameaças, peças sob pressão ou vacilos do oponente para induzir seu raciocínio tático e estratégico.
-- **4 níveis de adversário**: Iniciante (~950), Clube (~1350), Avançado (~1750) e Mestre (~2100).
+- **4 níveis de adversário com dicas progressivas (padrão: Iniciante):**
+  - **Iniciante (~950):** sugere o lance ideal da próxima jogada, explica o porquê e desenha uma seta orientadora no tabuleiro (com opção de ocultar a seta).
+  - **Jogador de Clube (~1350):** destaca apenas a peça e a intenção estratégica/tática (sem revelar a casa de destino nem seta).
+  - **Avançado (~1750):** mostra somente uma pista estratégica rasa (sem indicar peça ou casa).
+  - **Mestre (~2100):** sem dicas durante a partida (análise completa liberada na Revisão Pós-Partida).
 - **Modo de Revisão Pós-Partida**: ao terminar (vitória, derrota ou empate), exibe precisão percentual, contagem de lances (Bons / Okay / Ruins / Graves), gráfico interativo de avaliação, barra vertical do Stockfish, navegação lance a lance (`←` / `→`), atalho para **Momentos Críticos** e seta da melhor opção do motor em cada jogada.
 
 ### 3. 📘 Conceitos Básicos (Guia Interativo)

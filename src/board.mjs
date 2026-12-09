@@ -50,6 +50,7 @@ export class ChessBoard {
     badge = null,      // { square, text, kind: 'bom'|'okay'|'ruim'|'erro', title }
     flashError = null, // { from, to }
     revealSquares = null, // { from, to }
+    focusSquare = null, // single square subtle coaching highlight (Clube level)
     interactive = true,
     playerTurnOnly = null // 'w' | 'b' | null
   }) {
@@ -85,6 +86,7 @@ export class ChessBoard {
       if (piece && piece.type === 'k' && piece.color === inCheckTurn) classes.push('in-check');
       if (flashError && (flashError.from === sq || flashError.to === sq)) classes.push('flash-error');
       if (revealSquares && (revealSquares.from === sq || revealSquares.to === sq)) classes.push('reveal-sq');
+      if (focusSquare && focusSquare === sq) classes.push('hint-focus');
 
       btn.className = classes.join(' ');
       btn.setAttribute(

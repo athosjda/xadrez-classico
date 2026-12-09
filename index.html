@@ -156,6 +156,17 @@
           <div id="coach-actions" class="coach-actions"></div>
         </article>
 
+        <!-- Proactive Next-Move Hint Card (Mode 2 Active Play, scales with difficulty) -->
+        <article id="next-hint-card" class="card hint-card" hidden aria-live="polite">
+          <div class="coach-head">
+            <span class="label">PRÓXIMA JOGADA · GUIA PROGRESSIVO</span>
+            <span id="hint-level-pill" class="quality-pill pill-neutro">Iniciante</span>
+          </div>
+          <h3 id="hint-title">Analisando próxima jogada...</h3>
+          <p id="hint-body"></p>
+          <div id="hint-actions" class="coach-actions"></div>
+        </article>
+
         <!-- Post-Game Review Summary Card (Mode 2 Review Only) -->
         <article id="review-summary-card" class="card review-card" hidden>
           <div class="label">REVISÃO PÓS-PARTIDA · STOCKFISH 17.1</div>
@@ -202,12 +213,12 @@
         <article id="match-controls-card" class="card controls-card" hidden>
           <div class="label">CONTROLES DA PARTIDA</div>
           <div class="level-row">
-            <label for="opp-level">Nível do Adversário (Stockfish)</label>
+            <label for="opp-level">Nível do Adversário (Stockfish) &amp; Dicas</label>
             <select id="opp-level">
-              <option value="iniciante">Iniciante (~950 ELO)</option>
-              <option value="clube" selected>Jogador de Clube (~1350 ELO)</option>
-              <option value="avancado">Avançado (~1750 ELO)</option>
-              <option value="mestre">Mestre (~2100 ELO)</option>
+              <option value="iniciante" selected>Iniciante (~950) · Dicas completas + seta</option>
+              <option value="clube">Jogador de Clube (~1350) · Dica de peça e ideia</option>
+              <option value="avancado">Avançado (~1750) · Apenas pista estratégica</option>
+              <option value="mestre">Mestre (~2100) · Sem dicas</option>
             </select>
           </div>
           <div class="match-btn-row">

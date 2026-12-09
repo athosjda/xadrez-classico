@@ -464,6 +464,177 @@ export function explainOpponentMoveForReasoning(move, playerColor, oppEvalInfo =
   };
 }
 
+// Mode 2: Build graduated next-move coaching hint for the player's turn!
+// Scales smoothly by difficulty level:
+//   'iniciante' -> Exact suggested move + clear "why" + board arrow + alternative if close
+//   'clube'     -> Origin piece + strategic/tactical intention (no destination square or arrow)
+//   'avancado'  -> Shallow 1-line strategic/tactical cue only (no piece, no square, no arrow)
+//   'mestre'    -> No hints at all (pure match mode)
+export function buildNextMoveHint(fen, lines, level = 'iniciante') {
+  if (level === 'mestre') {
+    return {
+      level,
+      enabled: false,
+      badge: 'Sem dicas · Mestre',
+      title: 'Modo Mestre — jogue por conta própria',
+      body: 'Neste nível não há dicas durante a partida. Analise a posição livremente e revise todos os detalhes na Revisão Pós-Partida.',
+      arrow: null,
+      focusSquare: null
+    };
+  }
+
+  const top = lines?.[0];
+  if (!top?.uci) {
+    return {
+      level,
+      enabled: true,
+      badge: 'Calculando...',
+      title: 'Preparando sugestão de próxima jogada...',
+      body: 'O Stockfish está analisando a posição para montar a dica.',
+      arrow: null,
+      focusSquare: null
+    };
+  }
+
+  const before = new Chess(fen);
+  const playerColor = before.turn();
+  const oppColor = playerColor === 'w' ? 'b' : 'w';
+  const hangingBefore = findAttackedPieces(before, playerColor).filter((x) => !x.defended);
+
+  const after = new Chess(fen);
+  const move = after.move({
+    from: top.uci.slice(0, 2),
+    to: top.uci.slice(2, 4),
+    promotion: top.uci[4]
+  });
+  if (!move) return null;
+
+  const hangingAfter = findAttackedPieces(after, playerColor).filter((x) => !x.defended);
+  const rescuedPiece = hangingBefore.find((h) => !hangingAfter.some((a) => a.sq === h.sq));
+  const newlyThreatenedOpp = findAttackedPieces(after, oppColor).filter((x) => {
+    const prev = findAttackedPieces(before, oppColor);
+    return !prev.some((p) => p.sq === x.sq);
+  });
+
+  const sanLabel = ptSan(move.san);
+  const pieceName = PIECE_NAMES[move.piece];
+  const pieceArt = PIECE_ARTICLES[move.piece];
+  const piecesOnBoard = before.board().flat().filter(Boolean).length;
+  const isEndgame = piecesOnBoard <= 14;
+  const backRank = playerColor === 'w' ? '1' : '8';
+  const seventhRank = playerColor === 'w' ? '7' : '2';
+
+  // Determine the clearest pedagogical reason behind the engine's top move
+  let fullWhy = '';
+  let clubIdea = '';
+  let shallowCue = '';
+
+  if (after.isCheckmate()) {
+    fullWhy = `${sanLabel} encerra a partida imediatamente com xeque-mate!`;
+    clubIdea = `Procure um lance decisivo com ${pieceArt} em ${move.from} — há xeque-mate imediato!`;
+    shallowCue = 'Atenção máxima: existe um xeque-mate forçado nesta posição!';
+  } else if (before.isCheck()) {
+    fullWhy = `Seu rei está em xeque; ${sanLabel} elimina a ameaça da maneira mais segura e mantém suas peças coordenadas.`;
+    clubIdea = `Saia do xeque usando ${pieceArt} (em ${move.from}) para manter a melhor coordenação defensiva.`;
+    shallowCue = 'Seu rei está em xeque — compare fuga, captura ou bloqueio para não perder atividade.';
+  } else if (move.promotion) {
+    fullWhy = `${sanLabel} promove seu peão e garante vantagem material decisiva!`;
+    clubIdea = `O momento chegou para ${pieceArt} em ${move.from}: transforme-o em uma peça forte na última fileira!`;
+    shallowCue = 'Observe seus peões avançados — há uma chance concreta de promoção.';
+  } else if (move.san === 'O-O' || move.san === 'O-O-O') {
+    fullWhy = `${sanLabel} tira seu rei do centro, protege-o atrás dos peões e conecta sua torre ao jogo.`;
+    clubIdea = 'É um ótimo momento para proteger o seu rei com um lance especial de desenvolvimento.';
+    shallowCue = 'Priorize a segurança do seu rei e a conexão das torres.';
+  } else if (rescuedPiece && rescuedPiece.sq === move.from) {
+    fullWhy = `${pieceArt[0].toUpperCase() + pieceArt.slice(1)} em ${move.from} estava sob ataque sem defesa suficiente; ${sanLabel} coloca a peça em segurança mantendo boa atividade.`;
+    clubIdea = `${pieceArt[0].toUpperCase() + pieceArt.slice(1)} em ${move.from} está vulnerável — leve essa peça para uma casa mais segura e ativa.`;
+    shallowCue = 'Verifique se alguma peça sua está desprotegida antes de iniciar um ataque.';
+  } else if (move.captured) {
+    const capArt = PIECE_ARTICLES[move.captured];
+    fullWhy = `${sanLabel} captura ${capArt} em ${move.to}${after.isCheck() ? ' com xeque' : ''}, ganhando material ou eliminando uma peça adversária importante.`;
+    clubIdea = `Avalie uma captura favorável usando ${pieceArt} em ${move.from} para aliviar a pressão ou ganhar material.`;
+    shallowCue = 'Procure uma captura tática ou troca favorável que melhore sua posição.';
+  } else if (after.isCheck()) {
+    fullWhy = `${sanLabel} aplica xeque, ganhando tempo e forçando o rei adversário a responder defensivamente.`;
+    clubIdea = `Veja se ${pieceArt} em ${move.from} consegue ganhar tempo dando um xeque incômodo ao rei inimigo.`;
+    shallowCue = 'Considere lances forçados (especialmente xeques) para manter a iniciativa.';
+  } else if (move.piece === 'r' && move.to[1] === seventhRank) {
+    fullWhy = `${sanLabel} infiltra sua torre na ${playerColor === 'w' ? '7ª' : '2ª'} horizontal, restringindo o rei adversário e atacando a base de peões.`;
+    clubIdea = `Tente invadir o campo adversário com ${pieceArt} em ${move.from}, mirando a fileira dos peões inimigos.`;
+    shallowCue = 'Busque invadir colunas abertas ou a penúltima fileira com suas peças pesadas.';
+  } else if ((move.piece === 'n' || move.piece === 'b') && move.from[1] === backRank) {
+    fullWhy = `${sanLabel} desenvolve ${pieceArt} para uma casa ativa, controlando casas importantes e acelerando o desenvolvimento.`;
+    clubIdea = `Tire ${pieceArt} em ${move.from} da casa inicial para um posto mais ativo.`;
+    shallowCue = 'Siga os princípios clássicos: desenvolva peças adormecidas e melhore sua atividade.';
+  } else if (move.piece === 'k' && isEndgame) {
+    fullWhy = `No final, o rei é uma peça de luta! ${sanLabel} aproxima seu rei da ação para apoiar seus peões ou conter o adversário.`;
+    clubIdea = `Ative o seu rei (de ${move.from}) — nos finais ele deve participar diretamente da batalha!`;
+    shallowCue = 'Em finais, a atividade do rei costuma ser o fator decisivo.';
+  } else if (newlyThreatenedOpp.length) {
+    const target = newlyThreatenedOpp.sort((a, b) => b.value - a.value)[0];
+    fullWhy = `${sanLabel} cria pressão direta sobre ${PIECE_ARTICLES[target.type]} adversário em ${target.sq}, obrigando o oponente a se defender.`;
+    clubIdea = `Use ${pieceArt} em ${move.from} para criar uma ameaça ativa contra uma peça ou peão do adversário.`;
+    shallowCue = 'Procure um lance ativo que crie uma ameaça concreta e tire o conforto do oponente.';
+  } else if (['d4', 'e4', 'd5', 'e5', 'c4', 'c5'].includes(move.to)) {
+    fullWhy = `${sanLabel} fortalece sua presença no centro (${move.to}), ampliando o espaço e a mobilidade das suas peças.`;
+    clubIdea = `Use ${pieceArt} em ${move.from} para disputar espaço e reforçar o controle do centro.`;
+    shallowCue = 'Concentre-se na luta pelo centro e no ganho de espaço.';
+  } else if (move.piece === 'p') {
+    fullWhy = `${sanLabel} melhora sua estrutura de peões, ganhando espaço ou preparando uma ruptura importante.`;
+    clubIdea = `Considere avançar ${pieceArt} de ${move.from} para ganhar espaço ou abrir linhas.`;
+    shallowCue = 'Avalie um avanço de peão para ganhar espaço, fixar alvos ou preparar uma ruptura.';
+  } else {
+    fullWhy = `${sanLabel} reposiciona ${pieceArt} para uma casa mais harmoniosa (${move.to}), preparando seu plano para os próximos lances.`;
+    clubIdea = `Reorganize ${pieceArt} em ${move.from} para uma casa onde participe mais do jogo.`;
+    shallowCue = 'Identifique sua peça menos ativa e melhore sua colocação sem criar fraquezas.';
+  }
+
+  // Optional 2nd alternative for Iniciante when almost equal in strength
+  let altNote = '';
+  if (level === 'iniciante' && lines?.[1]?.uci && lines[1].uci !== top.uci) {
+    const gap = scoreToCp(top) - scoreToCp(lines[1]);
+    if (gap <= 55) {
+      const altSan = uciToPtSan(fen, lines[1].uci);
+      if (altSan) altNote = ` Outra boa opção equivalente seria ${altSan}.`;
+    }
+  }
+
+  if (level === 'iniciante') {
+    return {
+      level,
+      enabled: true,
+      badge: 'Dica completa · Iniciante',
+      title: `Próxima jogada sugerida: ${sanLabel} (${pieceName} ${move.from} → ${move.to})`,
+      body: fullWhy + altNote,
+      arrow: { from: move.from, to: move.to, color: '#1f6f8b', opacity: 0.82 },
+      focusSquare: null
+    };
+  }
+
+  if (level === 'clube') {
+    return {
+      level,
+      enabled: true,
+      badge: 'Dica moderada · Clube',
+      title: `Olhe para ${pieceArt} em ${move.from}`,
+      body: clubIdea,
+      arrow: null,
+      focusSquare: move.from
+    };
+  }
+
+  // 'avancado'
+  return {
+    level,
+    enabled: true,
+    badge: 'Pista estratégica · Avançado',
+    title: 'Pista para a próxima jogada',
+    body: shallowCue,
+    arrow: null,
+    focusSquare: null
+  };
+}
+
 // Compute Post-Game Review summary statistics & accuracy score
 export function computeReviewSummary(records, playerColor) {
   const playerMoves = records.filter((r) => r.color === playerColor);

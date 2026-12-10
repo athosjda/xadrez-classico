@@ -60,6 +60,7 @@ const state = {
   mastered: loadMastered(),
 
   lastCoachSpec: null,
+  lastPlayerFeedbackSpec: null,
   // Mode 1: Classics Drill
   categoryFilter: 'all',
   classicPlay: null,
@@ -128,6 +129,30 @@ function currentActiveGame() {
     return new Chess(rec.afterFen);
   }
   return state.oppGame;
+}
+
+function setPlayerFeedbackCard(spec) {
+  state.lastPlayerFeedbackSpec = spec;
+  const card = $('player-feedback-card');
+  if (!spec) {
+    card.hidden = true;
+    return;
+  }
+  const { label = 'SEU ÚLTIMO LANCE', title = '', body = '', tone = 'info', pill = null, pillKind = 'neutro' } = spec;
+  card.hidden = false;
+  card.className = `card coach-card tone-${tone}`;
+  $('pf-label').textContent = label;
+  $('pf-title').textContent = localizeProseNotation(title);
+  $('pf-body').textContent = localizeProseNotation(body);
+
+  const pillEl = $('pf-pill');
+  if (pill) {
+    pillEl.hidden = false;
+    pillEl.className = `quality-pill pill-${pillKind}`;
+    pillEl.textContent = pill;
+  } else {
+    pillEl.hidden = true;
+  }
 }
 
 function setCoachCard(spec) {
@@ -904,6 +929,7 @@ async function startNewSituationalMatch(reuseCurrentTemplate = false) {
   $('review-nav').hidden = true;
   $('match-controls-card').hidden = false;
   $('coach-card').hidden = false;
+  setPlayerFeedbackCard(null);
   renderNextMoveHintUI();
   updateEvalBar(0, false);
 
@@ -1026,8 +1052,8 @@ async function submitOpponentModePlayerMove(from, to, promotion) {
         title: assessed.inGameTitle
       };
 
-      setCoachCard({
-        label: 'SEU MOVIMENTO',
+      setPlayerFeedbackCard({
+        label: 'SEU ÚLTIMO LANCE',
         title: assessed.inGameTitle,
         body: assessed.inGameHint,
         tone: assessed.grade,
@@ -1036,10 +1062,10 @@ async function submitOpponentModePlayerMove(from, to, promotion) {
       });
     } else {
       state.oppLastBadge = null;
-      setCoachCard({
-        label: 'SEU MOVIMENTO · MESTRE',
+      setPlayerFeedbackCard({
+        label: 'SEU ÚLTIMO LANCE · MESTRE',
         title: `${ptSan(move.san)} jogado`,
-        body: 'Aguardando resposta do adversário (dicas desativadas no nível Mestre).',
+        body: 'Lance registrado (avaliação completa disponível na Revisão Pós-Partida).',
         tone: 'info'
       });
     }
@@ -1051,9 +1077,9 @@ async function submitOpponentModePlayerMove(from, to, promotion) {
   // Check if player's move finished the match
   if (checkAndFinishOpponentMatch()) return;
 
-  // Now Stockfish plays the opponent's reply
+  // Give the player a comfortable beat to see their move + badge before the opponent replies
   setEngineStatus('Adversário calculando resposta...');
-  await new Promise((r) => setTimeout(r, 380));
+  await new Promise((r) => setTimeout(r, 750));
   if (state.sessionToken !== token || state.mode !== 'opponent') return;
 
   try {
@@ -1111,15 +1137,14 @@ async function submitOpponentModePlayerMove(from, to, promotion) {
 
     if (checkAndFinishOpponentMatch()) return;
 
-    // Show Socratic reasoning hint for the opponent's move (scaled down in Mestre), keeping a quick recap of player's last move!
-    const playerRec = record;
+    // Show Socratic reasoning hint for the opponent's move in #coach-card
+    // (#player-feedback-card remains intact above with the full explanation of the player's move!)
     if (state.oppLevel === 'mestre') {
       setCoachCard({
-        label: 'LANCE DO ADVERSÁRIO · MESTRE',
+        label: 'RESPOSTA DO ADVERSÁRIO · MESTRE',
         title: `Adversário jogou ${ptSan(oppMove.san)}`,
         body: 'Nível Mestre: dicas desativadas durante a partida. Avalie a resposta por conta própria e jogue!',
-        tone: 'info',
-        extraHtml: `<strong>Seu último lance (${ptSan(playerRec.san)}):</strong> registrado.`
+        tone: 'info'
       });
     } else {
       setCoachCard({
@@ -1128,8 +1153,7 @@ async function submitOpponentModePlayerMove(from, to, promotion) {
         body: oppReasoning.hint,
         tone: oppReasoning.qualityKind === 'bom' ? 'bom' : 'info',
         pill: oppReasoning.qualityTag,
-        pillKind: oppReasoning.qualityKind,
-        extraHtml: `<strong>Seu último lance (${ptSan(playerRec.san)}):</strong> classificado como <strong>${playerRec.badge}</strong>.`
+        pillKind: oppReasoning.qualityKind
       });
     }
 
@@ -1241,6 +1265,7 @@ function enterPostGameReview(outcome) {
   state.reviewCursor = state.oppRecords.length;
 
   $('match-controls-card').hidden = true;
+  $('player-feedback-card').hidden = true;
   $('coach-card').hidden = true;
   $('next-hint-card').hidden = true;
   $('review-summary-card').hidden = false;
@@ -1420,6 +1445,7 @@ function switchMode(newMode) {
     $('drill-progress-wrap').hidden = false;
     $('prediction-box').hidden = true;
     $('match-controls-card').hidden = true;
+    $('player-feedback-card').hidden = true;
     $('next-hint-card').hidden = true;
     $('review-summary-card').hidden = true;
     $('review-nav').hidden = true;
@@ -1488,6 +1514,7 @@ notationSel.onchange = (e) => {
     if (state.oppPhase === 'review') {
       goToReviewPly(state.reviewCursor);
     } else {
+      if (state.lastPlayerFeedbackSpec) setPlayerFeedbackCard(state.lastPlayerFeedbackSpec);
       if (state.lastCoachSpec) setCoachCard(state.lastCoachSpec);
       renderNextMoveHintUI();
       renderBoardAndChrome();

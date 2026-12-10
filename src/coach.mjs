@@ -319,27 +319,27 @@ export function evaluatePlayerMove(move, evalData) {
     badge = 'Okay';
     symbol = '?!';
     inGameTitle = `${label} · Movimento Okay`;
-    inGameHint =
-      'Lance jogável que mantém a partida viva, mas havia uma opção um pouco mais ativa. Pense na próxima jogada em melhorar sua peça menos ativa ou aumentar a pressão no centro.';
-    reviewText = `${label} foi jogável, porém cedeu ${(lossCp / 100).toFixed(1).replace('.', ',')} peões em relação a ${bestSan}.`;
+    const dropTxt = (lossCp / 100).toFixed(1).replace('.', ',');
+    inGameHint = `${moveFlavor ? moveFlavor + ' ' : ''}Lance jogável, mas cedeu cerca de ${dropTxt} peões de precisão em relação à linha principal. Ainda há pleno jogo — observe como o adversário responde abaixo.`;
+    reviewText = `${label} foi jogável, porém cedeu ${dropTxt} peões em relação a ${bestSan}.`;
   } else if (lossCp <= 280) {
     grade = 'ruim';
     badge = 'Ruim';
     symbol = '?';
     inGameTitle = `${label} · Movimento Ruim`;
-    inGameHint =
-      'Atenção! Esse lance criou uma pequena fraqueza ou deixou escapar uma oportunidade melhor. Observe atentamente a resposta do adversário!';
-    reviewText = `${label} foi um erro: perdeu ${(lossCp / 100).toFixed(1).replace('.', ',')} peões. A alternativa recomendada era ${bestSan}.`;
+    const dropTxt = (lossCp / 100).toFixed(1).replace('.', ',');
+    inGameHint = `Esse lance perdeu cerca de ${dropTxt} peões de avaliação — deixou escapar uma continuação mais forte ou expôs alguma casa/peça. Observe abaixo como o adversário reagiu e use a Revisão Pós-Partida ao final para comparar com ${bestSan}.`;
+    reviewText = `${label} foi um erro: perdeu ${dropTxt} peões. A alternativa recomendada era ${bestSan}.`;
   } else {
     grade = 'erro';
     badge = 'Ruim';
     symbol = '??';
     inGameTitle = `${label} · Movimento Ruim (Erro Grave)`;
-    inGameHint =
-      'Cuidado! Você deixou escapar uma grande chance ou expôs uma peça/casa importante. Fique alerta ao contra-ataque do adversário!';
+    const dropTxt = (lossCp / 100).toFixed(1).replace('.', ',');
     const replyUci = played.pv?.[1];
     const replySan = replyUci ? uciToPtSan(move.after, replyUci) : '';
-    reviewText = `${label} foi um erro grave (-${(lossCp / 100).toFixed(1).replace('.', ',')} peões)${replySan ? `, permitindo ${replySan}` : ''}. O lance correto era ${bestSan}.`;
+    inGameHint = `Cuidado! Esse lance custou cerca de ${dropTxt} peões de vantagem — deixou uma peça ou casa vital vulnerável. Veja abaixo a resposta do adversário para entender a punição e reorganizar sua defesa.`;
+    reviewText = `${label} foi um erro grave (-${dropTxt} peões)${replySan ? `, permitindo ${replySan}` : ''}. O lance correto era ${bestSan}.`;
   }
 
   return {

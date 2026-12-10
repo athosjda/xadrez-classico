@@ -464,21 +464,506 @@ export function explainOpponentMoveForReasoning(move, playerColor, oppEvalInfo =
   };
 }
 
-// Mode 2: Build graduated next-move coaching hint for the player's turn!
-// Scales smoothly by difficulty level:
-//   'iniciante' -> Exact suggested move + clear "why" + board arrow + alternative if close
-//   'clube'     -> Origin piece + strategic/tactical intention (no destination square or arrow)
-//   'avancado'  -> Shallow 1-line strategic/tactical cue only (no piece, no square, no arrow)
-//   'mestre'    -> No hints at all (pure match mode)
+// ============================================================================
+// Deep Concrete Chess-Intent Analyzer for Natural Coaching Hints
+// ============================================================================
+function sqCoords(sq) {
+  return [sq.charCodeAt(0) - 97, Number(sq[1]) - 1];
+}
+
+function centerDist(sq) {
+  const [f, r] = sqCoords(sq);
+  return Math.abs(f - 3.5) + Math.abs(r - 3.5);
+}
+
+function getFilePawns(chess, fileIdx) {
+  const board = chess.board();
+  let w = 0;
+  let b = 0;
+  for (let r = 0; r < 8; r++) {
+    const c = board[r][fileIdx];
+    if (c?.type === 'p') {
+      if (c.color === 'w') w++;
+      else b++;
+    }
+  }
+  return { w, b };
+}
+
+function materialBalance(chess, color) {
+  let diff = 0;
+  for (const row of chess.board()) {
+    for (const cell of row) {
+      if (!cell || cell.type === 'k') continue;
+      const v = PIECE_VALUE[cell.type];
+      diff += cell.color === color ? v : -v;
+    }
+  }
+  return diff;
+}
+
+function isPassedPawn(chess, sq, color) {
+  const [f, r] = sqCoords(sq);
+  const opp = color === 'w' ? 'b' : 'w';
+  const board = chess.board();
+  for (let df = -1; df <= 1; df++) {
+    const nf = f + df;
+    if (nf < 0 || nf > 7) continue;
+    if (color === 'w') {
+      for (let nr = r + 1; nr < 8; nr++) {
+        const c = board[7 - nr][nf];
+        if (c && c.type === 'p' && c.color === opp) return false;
+      }
+    } else {
+      for (let nr = r - 1; nr >= 0; nr--) {
+        const c = board[7 - nr][nf];
+        if (c && c.type === 'p' && c.color === opp) return false;
+      }
+    }
+  }
+  return true;
+}
+
+// Check if a square lies on an open/unblocked line (file, rank, or diagonal) with an enemy slider
+function enemySliderAlignedWith(chess, sq, oppColor) {
+  const [f, r] = sqCoords(sq);
+  const board = chess.board();
+  const dirs = [
+    [1, 0, ['r', 'q'], 'fileira'],
+    [-1, 0, ['r', 'q'], 'fileira'],
+    [0, 1, ['r', 'q'], 'coluna'],
+    [0, -1, ['r', 'q'], 'coluna'],
+    [1, 1, ['b', 'q'], 'diagonal'],
+    [1, -1, ['b', 'q'], 'diagonal'],
+    [-1, 1, ['b', 'q'], 'diagonal'],
+    [-1, -1, ['b', 'q'], 'diagonal']
+  ];
+  for (const [df, dr, types, lineName] of dirs) {
+    let blockers = 0;
+    for (let s = 1; s < 8; s++) {
+      const nf = f + df * s;
+      const nr = r + dr * s;
+      if (nf < 0 || nf > 7 || nr < 0 || nr > 7) break;
+      const c = board[7 - nr][nf];
+      if (!c) continue;
+      if (c.color === oppColor && types.includes(c.type)) {
+        return { piece: c.type, sq: 'abcdefgh'[nf] + (nr + 1), lineName, direct: blockers === 0 };
+      }
+      blockers++;
+      if (blockers >= 3) break;
+    }
+  }
+  return null;
+}
+
+// Find friendly pieces that gained a defender or lost hanging status after our move
+function findNewlyProtectedFriendly(before, after, playerColor, moveFrom, moveTo) {
+  const beforeAttacked = findAttackedPieces(before, playerColor);
+  const rescued = [];
+  for (const item of beforeAttacked) {
+    if (item.sq === moveFrom) continue; // moving piece itself handled separately
+    const stillThere = after.get(item.sq);
+    if (!stillThere || stillThere.color !== playerColor) continue;
+    const wasUndef = !item.defended;
+    const nowDef = after.isAttacked(item.sq, playerColor);
+    if (wasUndef && nowDef) rescued.push(item);
+  }
+  return rescued;
+}
+
+// Count how many squares this piece reaches before vs after (on same board with turn adjusted)
+function pieceMobilityAt(chess, sq, color) {
+  const parts = chess.fen().split(' ');
+  parts[1] = color;
+  parts[3] = '-';
+  try {
+    const probe = new Chess(parts.join(' '));
+    return probe.moves({ square: sq }).length;
+  } catch {
+    return 0;
+  }
+}
+
+// Check if moving king creates luft or moves closer to enemy/friendly passed pawn
+function findClosestPassedPawn(chess, sq) {
+  const board = chess.board();
+  let best = null;
+  for (let r = 0; r < 8; r++) {
+    for (let f = 0; f < 8; f++) {
+      const c = board[r][f];
+      if (!c || c.type !== 'p') continue;
+      const pSq = 'abcdefgh'[f] + (8 - r);
+      if (!isPassedPawn(chess, pSq, c.color)) continue;
+      const [kf, kr] = sqCoords(sq);
+      const [pf, pr] = sqCoords(pSq);
+      const d = Math.max(Math.abs(kf - pf), Math.abs(kr - pr));
+      if (!best || d < best.dist) best = { sq: pSq, color: c.color, dist: d };
+    }
+  }
+  return best;
+}
+
+// Inspect concrete chess intent behind the engine's best move and craft tailored, natural explanations
+// for every level of the 6-tier difficulty ladder.
+function analyzeMoveIntent(before, after, move, topLine) {
+  const playerColor = before.turn();
+  const oppColor = playerColor === 'w' ? 'b' : 'w';
+  const san = ptSan(move.san);
+  const pArt = PIECE_ARTICLES[move.piece];
+  const pArtCap = pArt[0].toUpperCase() + pArt.slice(1);
+  const pName = PIECE_NAMES[move.piece];
+
+  const piecesCount = before.board().flat().filter(Boolean).length;
+  const hasQueens = before.board().flat().some((c) => c?.type === 'q');
+  const isEndgame = piecesCount <= 14 || !hasQueens;
+  const backRank = playerColor === 'w' ? '1' : '8';
+  const seventhRank = playerColor === 'w' ? '7' : '2';
+
+  const hangingBefore = findAttackedPieces(before, playerColor).filter((x) => !x.defended);
+  const hangingAfter = findAttackedPieces(after, playerColor).filter((x) => !x.defended);
+  const movedOutOfDanger = hangingBefore.find((h) => h.sq === move.from && !hangingAfter.some((a) => a.sq === move.to));
+  const newlyProtected = findNewlyProtectedFriendly(before, after, playerColor, move.from, move.to);
+
+  const oppAttackedBefore = new Set(findAttackedPieces(before, oppColor).map((x) => x.sq));
+  const oppAttackedAfter = findAttackedPieces(after, oppColor);
+  const newlyAttackedOpp = oppAttackedAfter.filter((x) => !oppAttackedBefore.has(x.sq));
+  const highValueThreat = newlyAttackedOpp
+    .filter((x) => !x.defended || x.value > PIECE_VALUE[move.piece])
+    .sort((a, b) => b.value - a.value)[0];
+
+  const matDiff = materialBalance(before, playerColor);
+  const mobBefore = pieceMobilityAt(before, move.from, playerColor);
+  const mobAfter = pieceMobilityAt(after, move.to, playerColor);
+  const [fromF] = sqCoords(move.from);
+  const [toF] = sqCoords(move.to);
+
+  // Return structured natural coaching texts for each specificity tier:
+  // - full: Iniciante (exact move + WHY this piece & what it accomplishes)
+  // - pieceAndGoal: Estudante & Intermediário (WHY this piece + concrete goal, NO destination square)
+  // - problemOnly: Jogador de Clube (concrete board problem/opportunity, NO piece name, NO square of our piece)
+  // - cueOnly: Avançado (short 1-line subtle nudge)
+
+  // 1. Forced checkmate now or mate in 2-3
+  if (after.isCheckmate()) {
+    return {
+      full: `${san} aplica xeque-mate imediato! O rei adversário não tem nenhuma casa de fuga nem defesa possível.`,
+      pieceAndGoal: `${pArtCap} em ${move.from} tem o golpe final: o rei adversário está cercado e existe um xeque-mate imediato com esta peça!`,
+      problemOnly: 'O rei adversário ficou completamente encurralado — procure a jogada decisiva que dá xeque-mate agora mesmo.',
+      cueOnly: 'Há xeque-mate imediato na posição!'
+    };
+  }
+  if (topLine.kind === 'mate' && topLine.value > 0 && topLine.value <= 4) {
+    return {
+      full: `${san} inicia uma sequência forçada de mate em ${topLine.value} lances, cortando as fugas do rei inimigo.`,
+      pieceAndGoal: `${pArtCap} em ${move.from} abre uma rede de mate forçado — procure um lance forçado com esta peça que tire as fugas do rei adversário.`,
+      problemOnly: 'O rei adversário está extremamente vulnerável: existe uma sequência forçada de xeque-mate em poucos lances.',
+      cueOnly: 'Calcule lances forçados — há mate à vista!'
+    };
+  }
+
+  // 2. Escaping check
+  if (before.isCheck()) {
+    const how = move.captured
+      ? `capturando ${PIECE_ARTICLES[move.captured]} atacante em ${move.to}`
+      : move.piece === 'k'
+        ? `movendo o rei para uma casa segura (${move.to}) onde evita novos xeques`
+        : `interpondo ${pArt} em ${move.to} para bloquear o ataque sem perder coordenação`;
+    return {
+      full: `Seu rei está em xeque; ${san} é a melhor resposta, ${how}.`,
+      pieceAndGoal: `Para sair do xeque sem ceder iniciativa, a peça mais indicada agora é ${pArt} em ${move.from} — ${move.captured ? 'ela consegue eliminar o atacante' : move.piece === 'k' ? 'mover o próprio rei mantém suas outras peças livres' : 'ela bloqueia o xeque mantendo a posição firme'}.`,
+      problemOnly: `Seu rei está em xeque. Compare as respostas legais: ${move.captured ? 'será possível capturar a peça atacante?' : 'avalie qual defesa mantém suas peças mais coordenadas e evita xeques seguidos.'}`,
+      cueOnly: 'Seu rei está em xeque — escolha a defesa que mantém maior segurança e atividade.'
+    };
+  }
+
+  // 3. Pawn promotion
+  if (move.promotion) {
+    return {
+      full: `${san} promove o peão para ${PIECE_NAMES[move.promotion]} na última fileira, decidindo o equilíbrio material.`,
+      pieceAndGoal: `${pArtCap} em ${move.from} chegou ao destino final — promova-o agora para transformar a vantagem em poder decisivo!`,
+      problemOnly: 'Você tem um peão prestes a coroar — concretize a promoção antes que o adversário consiga bloqueá-la.',
+      cueOnly: 'Fique atento à promoção na última fileira.'
+    };
+  }
+
+  // 4. Castling
+  if (move.san === 'O-O' || move.san === 'O-O-O') {
+    const sideLabel = move.san === 'O-O' ? 'roque curto' : 'roque longo';
+    return {
+      full: `${san} (${sideLabel}) tira seu rei do centro vulnerável, protege-o atrás dos peões e traz imediatamente a torre para o jogo.`,
+      pieceAndGoal: `É o momento ideal de mover o rei em ${move.from} junto com a torre: proteger o rei agora evita ataques centrais e conecta suas torres.`,
+      problemOnly: 'Seu rei ainda está exposto no centro enquanto a posição se abre — vale priorizar a segurança do rei e ativar uma torre ao mesmo tempo.',
+      cueOnly: 'Pense primeiro na segurança do seu rei e na conexão das torres.'
+    };
+  }
+
+  // 5. Saving our own hanging piece
+  if (movedOutOfDanger) {
+    return {
+      full: `${pArtCap} em ${move.from} estava atacado sem defesa suficiente. ${san} salva a peça${move.captured ? ` capturando ${PIECE_ARTICLES[move.captured]} em ${move.to}` : ` levando-a para uma casa segura (${move.to})`} sem perder material.`,
+      pieceAndGoal: `Por que mexer ${pArt} em ${move.from}? Porque esta peça está sob ataque direto sem proteção suficiente — se você jogar outra peça, ela cai de graça! Leve-a para uma casa segura e ativa.`,
+      problemOnly: 'Antes de pensar em ataque, confira sua defesa: há uma peça sua atacada e sem proteção suficiente que precisa ser salva agora.',
+      cueOnly: 'Verifique a segurança das suas peças — há algo desprotegido.'
+    };
+  }
+
+  // 6. Defending another attacked friendly piece with THIS piece
+  if (newlyProtected.length) {
+    const saved = newlyProtected.sort((a, b) => b.value - a.value)[0];
+    return {
+      full: `${PIECE_ARTICLES[saved.type][0].toUpperCase() + PIECE_ARTICLES[saved.type].slice(1)} em ${saved.sq} estava sob ameaça. ${san} defende ${saved.sq} de forma ativa sem precisar recuar sua peça atacada.`,
+      pieceAndGoal: `Por que mover ${pArt} em ${move.from}? Porque ${PIECE_ARTICLES[saved.type]} em ${saved.sq} precisa de reforço defensivo — e esta peça consegue protegê-lo mantendo sua posição ativa.`,
+      problemOnly: `Observe ${PIECE_ARTICLES[saved.type]} em ${saved.sq}: está pressionado pelo adversário. Em vez de recuar passivamente, veja como reforçar essa casa com outra peça.`,
+      cueOnly: 'Há uma casa ou peça sua sob pressão que merece reforço defensivo.'
+    };
+  }
+
+  // 7. Double attack / Fork!
+  if (newlyAttackedOpp.length >= 2 && !move.captured) {
+    const targets = newlyAttackedOpp.sort((a, b) => b.value - a.value).slice(0, 2);
+    const tDesc = `${PIECE_ARTICLES[targets[0].type]} em ${targets[0].sq} e ${PIECE_ARTICLES[targets[1].type]} em ${targets[1].sq}`;
+    return {
+      full: `${san} cria um ataque duplo simultâneo sobre ${tDesc}, dificultando que o adversário defenda ambos ao mesmo tempo!`,
+      pieceAndGoal: `Por que ${pArt} em ${move.from}? Porque esta peça consegue atacar dois alvos adversários ao mesmo tempo (incluindo ${PIECE_ARTICLES[targets[0].type]} em ${targets[0].sq}), criando um golpe tático difícil de defender!`,
+      problemOnly: `Procure um ataque duplo: há duas peças adversárias alinhadas ou vulneráveis (observe ${targets[0].sq}) que podem ser ameaçadas no mesmo lance.`,
+      cueOnly: 'Fique alerta — existe um ataque duplo (garfo) tático na posição!'
+    };
+  }
+
+  // 8. Tactical or simplifying capture
+  if (move.captured) {
+    const capArt = PIECE_ARTICLES[move.captured];
+    const capVal = PIECE_VALUE[move.captured];
+    const myVal = PIECE_VALUE[move.piece];
+    const targetUndef = !before.isAttacked(move.to, oppColor);
+    const whyCapture = targetUndef
+      ? `${capArt} em ${move.to} estava sem defesa — ganho limpo de material!`
+      : capVal > myVal
+        ? `você troca ${pArt} por uma peça mais valiosa (${capArt}), ganhando vantagem material.`
+        : matDiff >= 2
+          ? `como você já tem vantagem material, trocar ${capArt} simplifica a partida e reduz o contra-jogo inimigo.`
+          : `elimina uma peça adversária ativa em ${move.to} e melhora a estrutura da sua posição.`;
+    return {
+      full: `${san} captura ${capArt} em ${move.to}${after.isCheck() ? ' com xeque' : ''}: ${whyCapture}`,
+      pieceAndGoal: `Por que agir com ${pArt} em ${move.from}? Porque esta peça pode fazer uma captura vantajosa — ${whyCapture}`,
+      problemOnly: targetUndef
+        ? 'O adversário deixou uma peça vulnerável sem defesa suficiente — localize o alvo e ganhe material.'
+        : matDiff >= 2
+          ? 'Você já está em vantagem: avalie uma troca ou captura que simplifique o tabuleiro e neutralize o contra-jogo.'
+          : 'Há uma tensão importante no tabuleiro — avalie se uma captura agora elimina uma peça ativa do adversário.',
+      cueOnly: 'Examine as capturas disponíveis antes de fazer um lance calmo.'
+    };
+  }
+
+  // 9. King moves — ALWAYS explain CONCRETE reason why the King (and not another piece)!
+  if (move.piece === 'k') {
+    const sliderBefore = enemySliderAlignedWith(before, move.from, oppColor);
+    const sliderAfter = enemySliderAlignedWith(after, move.to, oppColor);
+    const closerToCenter = centerDist(move.to) < centerDist(move.from);
+    const passedBefore = findClosestPassedPawn(before, move.from);
+    const passedAfter = findClosestPassedPawn(after, move.to);
+    const movedCloserToPassed = passedBefore && passedAfter && passedAfter.sq === passedBefore.sq && passedAfter.dist < passedBefore.dist;
+
+    if (sliderBefore && (!sliderAfter || sliderAfter.sq !== sliderBefore.sq)) {
+      const threatPiece = PIECE_ARTICLES[sliderBefore.piece];
+      return {
+        full: `${san} tira seu rei da ${sliderBefore.lineName} onde ${threatPiece} adversário em ${sliderBefore.sq} criava ameaças táticas. Com o rei fora dessa linha, suas outras peças ficam livres de cravadas e xeques descobertos.`,
+        pieceAndGoal: `Por que mexer o rei em ${move.from} e não outra peça? Porque ele está alinhado na mesma ${sliderBefore.lineName} que ${threatPiece} inimigo em ${sliderBefore.sq} — sair dessa linha previne xeques táticos e libera suas demais peças.`,
+        problemOnly: `Observe a segurança do seu rei: há peças pesadas/bispos adversários mirando a mesma ${sliderBefore.lineName} dele. Resolver esse alinhamento agora evita surpresas táticas.`,
+        cueOnly: 'Profilaxia: verifique se o seu rei está alinhado com alguma peça adversária.'
+      };
+    }
+
+    if (movedCloserToPassed) {
+      const owner = passedBefore.color === playerColor ? 'seu peão passado' : 'o peão passado adversário';
+      const action = passedBefore.color === playerColor ? 'escoltá-lo até a promoção' : 'bloqueá-lo e impedi-lo de avançar';
+      return {
+        full: `${san} aproxima o rei de ${owner} em ${passedBefore.sq} para ${action}. Em finais assim, o rei é a peça decisiva!`,
+        pieceAndGoal: `Por que mexer o rei em ${move.from} agora? Porque ${owner} em ${passedBefore.sq} decide a partida — aproximar o rei para ${action} vale mais do que qualquer lance lateral.`,
+        problemOnly: `Atenção ao peão passado em ${passedBefore.sq}: aproximar forças para ${action} é a prioridade número um agora.`,
+        cueOnly: 'O peão passado é o foco principal — aproxime sua defesa ou apoio.'
+      };
+    }
+
+    if (isEndgame || closerToCenter) {
+      return {
+        full: `${san} centraliza o rei (${move.from} → ${move.to}). ${isEndgame ? 'Com poucas peças no tabuleiro, o rei deixa de precisar de abrigo e vira uma peça de ataque para controlar casas-chave e apoiar peões.' : 'Aproximar o rei protege casas sensíveis perto do roque e prepara a entrada no final.'}`,
+        pieceAndGoal: `Por que escolher o rei em ${move.from} e não outra peça? ${isEndgame ? 'Porque neste final sem damas o rei parado na borda custa tempos preciosos — trazê-lo em direção ao centro ajuda a controlar casas críticas e disputar espaço.' : 'Porque tirar o rei da posição passiva reforça casas fracas próximas ao seu campo e evita futuras ameaças na última fileira.'}`,
+        problemOnly: isEndgame
+          ? 'Neste final, a atividade do rei costuma decidir tudo: trazer o rei da borda em direção à luta central é mais urgente do que manobras laterais.'
+          : 'Vale melhorar a segurança e a posição do seu rei agora, reforçando as casas ao redor dele antes de abrir a posição.',
+        cueOnly: isEndgame ? 'Em finais, ative o seu rei rumo ao centro.' : 'Considere um lance preventivo para melhorar a segurança do rei.'
+      };
+    }
+
+    return {
+      full: `${san} coloca seu rei em uma casa mais segura (${move.to}), afastando-o de possíveis xeques na 1ª/8ª fileira e deixando suas torres e peças livres para agir.`,
+      pieceAndGoal: `Por que mover o rei em ${move.from} agora? É um lance profilático: tira o rei de uma casa vulnerável a xeques e evita que suas outras peças fiquem presas defendendo a última fileira.`,
+      problemOnly: 'Antes de atacar, faça profilaxia: vale tirar o rei de uma casa sensível a xeques futuros para deixar suas peças mais soltas.',
+      cueOnly: 'Pense em profilaxia e segurança do rei antes de avançar.'
+    };
+  }
+
+  // 10. Check giving tempo
+  if (after.isCheck()) {
+    return {
+      full: `${san} aplica xeque com ganho de tempo, forçando o rei adversário a responder enquanto você mantém a iniciativa.`,
+      pieceAndGoal: `Por que escolher ${pArt} em ${move.from}? Porque esta peça consegue dar xeque imediatamente, tirando o conforto do rei inimigo e ganhando tempo para o seu plano.`,
+      problemOnly: 'O rei adversário está exposto a xeques — procure um lance com xeque que ganhe tempo e mantenha a iniciativa.',
+      cueOnly: 'Avalie lances com xeque para manter a iniciativa.'
+    };
+  }
+
+  // 11. Rook invading 7th rank or taking an open/semi-open file
+  if (move.piece === 'r') {
+    const filePawns = getFilePawns(before, toF);
+    const fromPawns = getFilePawns(before, fromF);
+    const myCountTo = playerColor === 'w' ? filePawns.w : filePawns.b;
+    const myCountFrom = playerColor === 'w' ? fromPawns.w : fromPawns.b;
+    const oppCountTo = playerColor === 'w' ? filePawns.b : filePawns.w;
+
+    if (move.to[1] === seventhRank) {
+      return {
+        full: `${san} invade a ${playerColor === 'w' ? '7ª' : '2ª'} fileira — um dos princípios mais fortes de Xadrez Básico! A torre corta o rei adversário e pressiona toda a fileira de peões.`,
+        pieceAndGoal: `Por que usar ${pArt} em ${move.from}? Porque ela tem caminho livre para invadir a ${playerColor === 'w' ? '7ª' : '2ª'} fileira, paralisando o rei e atacando a base dos peões inimigos!`,
+        problemOnly: `Há uma entrada poderosa na ${playerColor === 'w' ? '7ª' : '2ª'} horizontal adversária — invadir essa fileira cria pressão imediata sobre os peões inimigos.`,
+        cueOnly: 'Procure invadir a penúltima fileira adversária.'
+      };
+    }
+
+    if (myCountTo === 0 && (myCountFrom > 0 || toF !== fromF)) {
+      const colName = 'abcdefgh'[toF];
+      const fileType = oppCountTo === 0 ? 'totalmente aberta' : 'semi-aberta (mirando um peão adversário)';
+      return {
+        full: `${san} coloca sua torre na coluna ${colName}, que está ${fileType}. Assim ela sai de trás dos seus peões e passa a controlar toda a coluna!`,
+        pieceAndGoal: `Por que mover ${pArt} em ${move.from}? Porque na coluna atual ela está travada; há uma coluna ${fileType} esperando para ser dominada por ela!`,
+        problemOnly: `Existe uma coluna ${fileType} (coluna ${colName}) sem disputa — colocar uma peça pesada ali aumenta muito sua pressão posicional.`,
+        cueOnly: 'Dispute as colunas abertas com suas peças pesadas.'
+      };
+    }
+  }
+
+  // 12. Developing a minor piece still on back rank
+  if ((move.piece === 'n' || move.piece === 'b') && move.from[1] === backRank) {
+    return {
+      full: `${san} tira ${pArt} da casa inicial (${move.from}) para uma casa ativa (${move.to}), aumentando o controle central e aproximando o roque/conexão das torres.`,
+      pieceAndGoal: `Por que mexer ${pArt} em ${move.from} e não outra peça já ativa? Porque esta peça ainda está adormecida na casa inicial — desenvolvê-la agora traz mais forças para a luta pelo centro!`,
+      problemOnly: 'Você ainda tem peça menor parada na fileira inicial sem participar do jogo — complete o desenvolvimento antes de lançar ataques isolados.',
+      cueOnly: 'Priorize o desenvolvimento das peças que ainda não saíram da base.'
+    };
+  }
+
+  // 13. Creating a strong direct threat on an enemy piece
+  if (highValueThreat) {
+    const tArt = PIECE_ARTICLES[highValueThreat.type];
+    return {
+      full: `${san} ativa ${pArt} atacando diretamente ${tArt} adversário em ${highValueThreat.sq}, forçando o oponente a gastar um tempo se defendendo.`,
+      pieceAndGoal: `Por que escolher ${pArt} em ${move.from}? Porque ela consegue criar uma ameaça direta sobre ${tArt} inimigo em ${highValueThreat.sq}, tomando a iniciativa da partida!`,
+      problemOnly: `${tArt[0].toUpperCase() + tArt.slice(1)} adversário em ${highValueThreat.sq} está vulnerável — procure um lance ativo que pressione essa casa com ganho de tempo.`,
+      cueOnly: 'Procure um lance ativo que crie uma ameaça concreta e tire o ritmo do adversário.'
+    };
+  }
+
+  // 14. Pawn moves — passed pawn, luft, central control, or chain break
+  if (move.piece === 'p') {
+    const isPassed = isPassedPawn(after, move.to, playerColor);
+    const inCenter = ['d4', 'e4', 'd5', 'e5', 'c4', 'c5'].includes(move.to);
+    const isLuft =
+      ['g', 'h'].includes(move.from[0]) &&
+      ((playerColor === 'w' && move.to[1] === '3') || (playerColor === 'b' && move.to[1] === '6')) &&
+      before.get(playerColor === 'w' ? 'g1' : 'g8')?.type === 'k';
+
+    if (isPassed) {
+      return {
+        full: `${san} empurra o seu peão passado! Peões passados devem avançar para obrigar as peças adversárias a ficarem presas bloqueando a promoção.`,
+        pieceAndGoal: `Por que avançar ${pArt} em ${move.from}? Porque ele é um peão passado (sem peões inimigos à frente) — avançá-lo força o adversário à defensiva!`,
+        problemOnly: 'Você possui um peão passado que pode ganhar terreno agora e amarrar a defesa adversária.',
+        cueOnly: 'Valorize o avanço do seu peão passado.'
+      };
+    }
+
+    if (isLuft) {
+      return {
+        full: `${san} cria uma casa de "respiro" (luft) para o seu rei rocado, eliminando o risco de levar mate de corredor na última fileira e controlando casas importantes na ala.`,
+        pieceAndGoal: `Por que mover ${pArt} em ${move.from}? Porque abrir um respiro perto do seu rei previne mates de corredor e tira casas de invasão das peças inimigas.`,
+        problemOnly: 'Seu rei está trancado atrás dos peões na última fileira — abrir uma casa de respiro traz segurança para suas torres atacarem livres.',
+        cueOnly: 'Pense em segurança contra mate de corredor e controle de casas na ala do rei.'
+      };
+    }
+
+    if (inCenter) {
+      return {
+        full: `${san} ocupa e fortalece o centro (${move.to}), abrindo linhas para seus bispos e restringindo o espaço das peças inimigas.`,
+        pieceAndGoal: `Por que avançar ${pArt} em ${move.from}? Porque ele disputa diretamente o centro do tabuleiro, abrindo espaço para suas peças e incomodando a estrutura adversária.`,
+        problemOnly: 'O centro está aberto à disputa — um avanço de peão central agora ganha espaço e libera suas peças.',
+        cueOnly: 'Dispute o centro e ganhe espaço com seus peões.'
+      };
+    }
+
+    return {
+      full: `${san} ganha espaço com o peão, ajuda a fixar a estrutura adversária e prepara terreno para a manobra das suas peças.`,
+      pieceAndGoal: `Por que mexer ${pArt} em ${move.from}? Porque avançá-lo ganha espaço útil e ajuda a limitar a mobilidade das peças inimigas nessa ala.`,
+      problemOnly: 'Um avanço cuidadoso de peão agora melhora sua estrutura e restringe os planos do adversário.',
+      cueOnly: 'Observe a estrutura de peões — um avanço bem calculado ganha espaço ou prepara uma ruptura.'
+    };
+  }
+
+  // 15. Piece mobility / centralization improvement (concrete numbers, never empty fluff!)
+  const closer = centerDist(move.to) < centerDist(move.from);
+  const gainedMob = mobAfter - mobBefore;
+  if (gainedMob >= 2 || closer) {
+    const whyReason =
+      gainedMob >= 2
+        ? `em ${move.from} ela controla poucas casas (${mobBefore}), mas avançando passa a atuar sobre ${mobAfter} casas`
+        : `em ${move.from} ela está distante da ação principal; trazê-la para mais perto do centro amplia seu alcance sobre ambos os flancos`;
+    return {
+      full: `${san} ativa ${pArt} (${move.from} → ${move.to}): ${whyReason}.`,
+      pieceAndGoal: `Por que melhorar ${pArt} em ${move.from} e não outra peça? Porque ${whyReason} — é a peça que mais ganha força com um único lance agora!`,
+      problemOnly: `Identifique qual das suas peças está mais passiva ou com pouco alcance agora — trazê-la para uma casa mais central amplia muito sua coordenação.`,
+      cueOnly: 'Encontre sua peça menos ativa e leve-a para um posto mais influente.'
+    };
+  }
+
+  // 16. Solid positional / preparatory move (inspect next move in PV if available)
+  let pvPlan = '';
+  if (topLine?.pv?.[2]) {
+    try {
+      const afterOpp = new Chess(after.fen());
+      const oppReply = topLine.pv[1] && afterOpp.move({ from: topLine.pv[1].slice(0, 2), to: topLine.pv[1].slice(2, 4), promotion: topLine.pv[1][4] });
+      if (oppReply) {
+        const follow = afterOpp.move({ from: topLine.pv[2].slice(0, 2), to: topLine.pv[2].slice(2, 4), promotion: topLine.pv[2][4] });
+        if (follow) {
+          pvPlan = ` e prepara ideias ativas na sequência (como ${ptSan(follow.san)})`;
+        }
+      }
+    } catch {}
+  }
+
+  return {
+    full: `${san} consolida a harmonia da sua posição colocando ${pArt} em ${move.to}, reforçando casas-chave${pvPlan}.`,
+    pieceAndGoal: `Por que escolher ${pArt} em ${move.from}? Porque reposicioná-la agora fortalece a coordenação com suas outras peças e prepara seu plano para os próximos lances sem criar fraquezas.`,
+    problemOnly: 'A posição pede um lance posicional calmo para melhorar a coordenação das peças e preparar sua próxima ruptura.',
+    cueOnly: 'Lance posicional: melhore a coordenação das peças antes de forçar a posição.'
+  };
+}
+
+// Mode 2: Build graduated 6-tier next-move coaching hint for the player's turn!
+//   'iniciante'     -> Exact suggested move + concrete WHY + board arrow + close alternative
+//   'estudante'     -> Highlights origin piece on board + WHY this piece + goal (optional "Ver seta" button)
+//   'intermediario' -> Names origin piece + WHY this piece + concrete goal (NO board highlight/arrow)
+//   'clube'         -> Describes the concrete board problem/opportunity ONLY (NO piece name, NO highlight)
+//   'avancado'      -> Short 1-line subtle strategic/tactical cue
+//   'mestre'        -> No hints at all (pure match mode)
 export function buildNextMoveHint(fen, lines, level = 'iniciante') {
   if (level === 'mestre') {
     return {
       level,
       enabled: false,
       badge: 'Sem dicas · Mestre',
-      title: 'Modo Mestre — jogue por conta própria',
-      body: 'Neste nível não há dicas durante a partida. Analise a posição livremente e revise todos os detalhes na Revisão Pós-Partida.',
+      title: 'Modo Mestre — partida real sem dicas',
+      body: 'Neste nível você joga 100% por conta própria. Ao encerrar a partida, a Revisão Pós-Partida mostrará todas as análises do Stockfish.',
       arrow: null,
+      optionalArrow: null,
       focusSquare: null
     };
   }
@@ -489,18 +974,15 @@ export function buildNextMoveHint(fen, lines, level = 'iniciante') {
       level,
       enabled: true,
       badge: 'Calculando...',
-      title: 'Preparando sugestão de próxima jogada...',
-      body: 'O Stockfish está analisando a posição para montar a dica.',
+      title: 'Analisando a posição...',
+      body: 'O Stockfish está avaliando as melhores ideias para sua próxima jogada.',
       arrow: null,
+      optionalArrow: null,
       focusSquare: null
     };
   }
 
   const before = new Chess(fen);
-  const playerColor = before.turn();
-  const oppColor = playerColor === 'w' ? 'b' : 'w';
-  const hangingBefore = findAttackedPieces(before, playerColor).filter((x) => !x.defended);
-
   const after = new Chess(fen);
   const move = after.move({
     from: top.uci.slice(0, 2),
@@ -509,93 +991,19 @@ export function buildNextMoveHint(fen, lines, level = 'iniciante') {
   });
   if (!move) return null;
 
-  const hangingAfter = findAttackedPieces(after, playerColor).filter((x) => !x.defended);
-  const rescuedPiece = hangingBefore.find((h) => !hangingAfter.some((a) => a.sq === h.sq));
-  const newlyThreatenedOpp = findAttackedPieces(after, oppColor).filter((x) => {
-    const prev = findAttackedPieces(before, oppColor);
-    return !prev.some((p) => p.sq === x.sq);
-  });
-
+  const intent = analyzeMoveIntent(before, after, move, top);
   const sanLabel = ptSan(move.san);
   const pieceName = PIECE_NAMES[move.piece];
   const pieceArt = PIECE_ARTICLES[move.piece];
-  const piecesOnBoard = before.board().flat().filter(Boolean).length;
-  const isEndgame = piecesOnBoard <= 14;
-  const backRank = playerColor === 'w' ? '1' : '8';
-  const seventhRank = playerColor === 'w' ? '7' : '2';
+  const baseArrow = { from: move.from, to: move.to, color: '#1f6f8b', opacity: 0.84 };
 
-  // Determine the clearest pedagogical reason behind the engine's top move
-  let fullWhy = '';
-  let clubIdea = '';
-  let shallowCue = '';
-
-  if (after.isCheckmate()) {
-    fullWhy = `${sanLabel} encerra a partida imediatamente com xeque-mate!`;
-    clubIdea = `Procure um lance decisivo com ${pieceArt} em ${move.from} — há xeque-mate imediato!`;
-    shallowCue = 'Atenção máxima: existe um xeque-mate forçado nesta posição!';
-  } else if (before.isCheck()) {
-    fullWhy = `Seu rei está em xeque; ${sanLabel} elimina a ameaça da maneira mais segura e mantém suas peças coordenadas.`;
-    clubIdea = `Saia do xeque usando ${pieceArt} (em ${move.from}) para manter a melhor coordenação defensiva.`;
-    shallowCue = 'Seu rei está em xeque — compare fuga, captura ou bloqueio para não perder atividade.';
-  } else if (move.promotion) {
-    fullWhy = `${sanLabel} promove seu peão e garante vantagem material decisiva!`;
-    clubIdea = `O momento chegou para ${pieceArt} em ${move.from}: transforme-o em uma peça forte na última fileira!`;
-    shallowCue = 'Observe seus peões avançados — há uma chance concreta de promoção.';
-  } else if (move.san === 'O-O' || move.san === 'O-O-O') {
-    fullWhy = `${sanLabel} tira seu rei do centro, protege-o atrás dos peões e conecta sua torre ao jogo.`;
-    clubIdea = 'É um ótimo momento para proteger o seu rei com um lance especial de desenvolvimento.';
-    shallowCue = 'Priorize a segurança do seu rei e a conexão das torres.';
-  } else if (rescuedPiece && rescuedPiece.sq === move.from) {
-    fullWhy = `${pieceArt[0].toUpperCase() + pieceArt.slice(1)} em ${move.from} estava sob ataque sem defesa suficiente; ${sanLabel} coloca a peça em segurança mantendo boa atividade.`;
-    clubIdea = `${pieceArt[0].toUpperCase() + pieceArt.slice(1)} em ${move.from} está vulnerável — leve essa peça para uma casa mais segura e ativa.`;
-    shallowCue = 'Verifique se alguma peça sua está desprotegida antes de iniciar um ataque.';
-  } else if (move.captured) {
-    const capArt = PIECE_ARTICLES[move.captured];
-    fullWhy = `${sanLabel} captura ${capArt} em ${move.to}${after.isCheck() ? ' com xeque' : ''}, ganhando material ou eliminando uma peça adversária importante.`;
-    clubIdea = `Avalie uma captura favorável usando ${pieceArt} em ${move.from} para aliviar a pressão ou ganhar material.`;
-    shallowCue = 'Procure uma captura tática ou troca favorável que melhore sua posição.';
-  } else if (after.isCheck()) {
-    fullWhy = `${sanLabel} aplica xeque, ganhando tempo e forçando o rei adversário a responder defensivamente.`;
-    clubIdea = `Veja se ${pieceArt} em ${move.from} consegue ganhar tempo dando um xeque incômodo ao rei inimigo.`;
-    shallowCue = 'Considere lances forçados (especialmente xeques) para manter a iniciativa.';
-  } else if (move.piece === 'r' && move.to[1] === seventhRank) {
-    fullWhy = `${sanLabel} infiltra sua torre na ${playerColor === 'w' ? '7ª' : '2ª'} horizontal, restringindo o rei adversário e atacando a base de peões.`;
-    clubIdea = `Tente invadir o campo adversário com ${pieceArt} em ${move.from}, mirando a fileira dos peões inimigos.`;
-    shallowCue = 'Busque invadir colunas abertas ou a penúltima fileira com suas peças pesadas.';
-  } else if ((move.piece === 'n' || move.piece === 'b') && move.from[1] === backRank) {
-    fullWhy = `${sanLabel} desenvolve ${pieceArt} para uma casa ativa, controlando casas importantes e acelerando o desenvolvimento.`;
-    clubIdea = `Tire ${pieceArt} em ${move.from} da casa inicial para um posto mais ativo.`;
-    shallowCue = 'Siga os princípios clássicos: desenvolva peças adormecidas e melhore sua atividade.';
-  } else if (move.piece === 'k' && isEndgame) {
-    fullWhy = `No final, o rei é uma peça de luta! ${sanLabel} aproxima seu rei da ação para apoiar seus peões ou conter o adversário.`;
-    clubIdea = `Ative o seu rei (de ${move.from}) — nos finais ele deve participar diretamente da batalha!`;
-    shallowCue = 'Em finais, a atividade do rei costuma ser o fator decisivo.';
-  } else if (newlyThreatenedOpp.length) {
-    const target = newlyThreatenedOpp.sort((a, b) => b.value - a.value)[0];
-    fullWhy = `${sanLabel} cria pressão direta sobre ${PIECE_ARTICLES[target.type]} adversário em ${target.sq}, obrigando o oponente a se defender.`;
-    clubIdea = `Use ${pieceArt} em ${move.from} para criar uma ameaça ativa contra uma peça ou peão do adversário.`;
-    shallowCue = 'Procure um lance ativo que crie uma ameaça concreta e tire o conforto do oponente.';
-  } else if (['d4', 'e4', 'd5', 'e5', 'c4', 'c5'].includes(move.to)) {
-    fullWhy = `${sanLabel} fortalece sua presença no centro (${move.to}), ampliando o espaço e a mobilidade das suas peças.`;
-    clubIdea = `Use ${pieceArt} em ${move.from} para disputar espaço e reforçar o controle do centro.`;
-    shallowCue = 'Concentre-se na luta pelo centro e no ganho de espaço.';
-  } else if (move.piece === 'p') {
-    fullWhy = `${sanLabel} melhora sua estrutura de peões, ganhando espaço ou preparando uma ruptura importante.`;
-    clubIdea = `Considere avançar ${pieceArt} de ${move.from} para ganhar espaço ou abrir linhas.`;
-    shallowCue = 'Avalie um avanço de peão para ganhar espaço, fixar alvos ou preparar uma ruptura.';
-  } else {
-    fullWhy = `${sanLabel} reposiciona ${pieceArt} para uma casa mais harmoniosa (${move.to}), preparando seu plano para os próximos lances.`;
-    clubIdea = `Reorganize ${pieceArt} em ${move.from} para uma casa onde participe mais do jogo.`;
-    shallowCue = 'Identifique sua peça menos ativa e melhore sua colocação sem criar fraquezas.';
-  }
-
-  // Optional 2nd alternative for Iniciante when almost equal in strength
+  // Optional 2nd alternative for Iniciante when close in evaluation
   let altNote = '';
   if (level === 'iniciante' && lines?.[1]?.uci && lines[1].uci !== top.uci) {
     const gap = scoreToCp(top) - scoreToCp(lines[1]);
     if (gap <= 55) {
       const altSan = uciToPtSan(fen, lines[1].uci);
-      if (altSan) altNote = ` Outra boa opção equivalente seria ${altSan}.`;
+      if (altSan) altNote = ` Alternativa equivalente: ${altSan}.`;
     }
   }
 
@@ -603,10 +1011,39 @@ export function buildNextMoveHint(fen, lines, level = 'iniciante') {
     return {
       level,
       enabled: true,
-      badge: 'Dica completa · Iniciante',
-      title: `Próxima jogada sugerida: ${sanLabel} (${pieceName} ${move.from} → ${move.to})`,
-      body: fullWhy + altNote,
-      arrow: { from: move.from, to: move.to, color: '#1f6f8b', opacity: 0.82 },
+      badge: 'Guia completo · Iniciante',
+      title: `Sugestão: ${sanLabel} (${pieceName} ${move.from} → ${move.to})`,
+      body: intent.full + altNote,
+      arrow: baseArrow,
+      optionalArrow: null,
+      focusSquare: null
+    };
+  }
+
+  const inArticle = { p: 'no peão', n: 'no cavalo', b: 'no bispo', r: 'na torre', q: 'na dama', k: 'no rei' }[move.piece];
+
+  if (level === 'estudante') {
+    return {
+      level,
+      enabled: true,
+      badge: 'Peça e objetivo · Estudante',
+      title: `Foque ${inArticle} (${move.from})`,
+      body: intent.pieceAndGoal,
+      arrow: null,
+      optionalArrow: baseArrow, // user can click "Revelar seta" if stuck!
+      focusSquare: move.from
+    };
+  }
+
+  if (level === 'intermediario') {
+    return {
+      level,
+      enabled: true,
+      badge: 'Qual peça e por quê · Intermediário',
+      title: `Avalie ${pieceArt} em ${move.from}`,
+      body: intent.pieceAndGoal,
+      arrow: null,
+      optionalArrow: null,
       focusSquare: null
     };
   }
@@ -615,11 +1052,12 @@ export function buildNextMoveHint(fen, lines, level = 'iniciante') {
     return {
       level,
       enabled: true,
-      badge: 'Dica moderada · Clube',
-      title: `Olhe para ${pieceArt} em ${move.from}`,
-      body: clubIdea,
+      badge: 'Diagnóstico da posição · Clube',
+      title: 'O que a posição pede agora',
+      body: intent.problemOnly,
       arrow: null,
-      focusSquare: move.from
+      optionalArrow: null,
+      focusSquare: null
     };
   }
 
@@ -627,10 +1065,11 @@ export function buildNextMoveHint(fen, lines, level = 'iniciante') {
   return {
     level,
     enabled: true,
-    badge: 'Pista estratégica · Avançado',
-    title: 'Pista para a próxima jogada',
-    body: shallowCue,
+    badge: 'Pista sutil · Avançado',
+    title: 'Lembrete estratégico',
+    body: intent.cueOnly,
     arrow: null,
+    optionalArrow: null,
     focusSquare: null
   };
 }

@@ -23,6 +23,7 @@ import { sfx, setSoundEnabled, isSoundEnabled } from './sound.mjs';
 const $ = (id) => document.getElementById(id);
 const STORAGE_KEY = 'xadrez_classico_mastered_v1';
 const NOTATION_KEY = 'xadrez_classico_notation_v1';
+const THEME_KEY = 'xadrez_classico_theme_v1';
 
 // Restore saved notation style
 try {
@@ -81,6 +82,7 @@ const state = {
   oppHintLines: null, // Stockfish MultiPV lines for player's current turn
   oppHint: null,      // Built graduated hint object for current level
   oppShowHintArrow: true,
+  oppRevealOptionalArrow: false, // For 'estudante' level optional arrow toggle
   oppRecords: [], // { ply, moveNumber, color, san, lan, from, to, beforeFen, afterFen, grade, badge, symbol, lossCp, bestUci, bestSan, whiteCpAfter, evalEntryAfter, turnAfter, reviewText }
   oppOutcome: null, // { code: 'vitoria'|'derrota'|'empate', title, reason }
   oppLastBadge: null,
@@ -265,6 +267,8 @@ function renderBoardAndChrome() {
     if (!state.busy && state.oppGame.turn() === state.oppPlayerColor && state.oppHint?.enabled) {
       if (state.oppHint.arrow && state.oppShowHintArrow) {
         arrows.push(state.oppHint.arrow);
+      } else if (state.oppHint.optionalArrow && state.oppRevealOptionalArrow) {
+        arrows.push(state.oppHint.optionalArrow);
       }
       if (state.oppHint.focusSquare) {
         focusSquare = state.oppHint.focusSquare;
@@ -798,7 +802,15 @@ function renderNextMoveHintUI() {
 
   const pillEl = $('hint-level-pill');
   pillEl.textContent = hint.badge;
-  pillEl.className = `quality-pill ${level === 'iniciante' ? 'pill-bom' : level === 'clube' ? 'pill-neutro' : level === 'avancado' ? 'pill-okay' : 'pill-neutro'}`;
+  const pillMap = {
+    iniciante: 'pill-bom',
+    estudante: 'pill-bom',
+    intermediario: 'pill-neutro',
+    clube: 'pill-okay',
+    avancado: 'pill-okay',
+    mestre: 'pill-neutro'
+  };
+  pillEl.className = `quality-pill ${pillMap[level] || 'pill-neutro'}`;
 
   $('hint-title').textContent = localizeProseNotation(hint.title);
   $('hint-body').textContent = localizeProseNotation(hint.body);
@@ -812,6 +824,17 @@ function renderNextMoveHintUI() {
     btn.textContent = state.oppShowHintArrow ? '🙈 Ocultar seta no tabuleiro' : '👁 Mostrar seta no tabuleiro';
     btn.onclick = () => {
       state.oppShowHintArrow = !state.oppShowHintArrow;
+      renderNextMoveHintUI();
+      renderBoardAndChrome();
+    };
+    actionsEl.append(btn);
+  } else if (level === 'estudante' && hint.optionalArrow) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'secondary-btn';
+    btn.textContent = state.oppRevealOptionalArrow ? '🙈 Esconder seta' : '💡 Preciso de ajuda: mostrar seta';
+    btn.onclick = () => {
+      state.oppRevealOptionalArrow = !state.oppRevealOptionalArrow;
       renderNextMoveHintUI();
       renderBoardAndChrome();
     };
@@ -854,6 +877,7 @@ async function startNewSituationalMatch(reuseCurrentTemplate = false) {
   state.oppLastBadge = null;
   state.oppHintLines = null;
   state.oppHint = null;
+  state.oppRevealOptionalArrow = false;
   state.reviewCursor = 0;
 
   let chosen;
@@ -973,6 +997,7 @@ async function submitOpponentModePlayerMove(from, to, promotion) {
   state.oppLastBadge = null;
   state.oppHint = null;
   state.oppHintLines = null;
+  state.oppRevealOptionalArrow = false;
   renderBoardAndChrome();
 
   // Evaluate player's move with Stockfish
@@ -1313,15 +1338,22 @@ function renderEvalChart() {
     })
     .join('');
 
+  const isDark = document.documentElement.dataset.theme === 'dark';
+  const topBg = isDark ? '#1a2c25' : '#ffffff';
+  const botBg = isDark ? '#111d18' : '#dde4dc';
+  const lineCol = isDark ? '#6bd3a0' : '#173e33';
+  const areaCol = isDark ? 'rgba(107, 211, 160, 0.22)' : 'rgba(23, 62, 51, 0.22)';
+  const midCol = isDark ? '#3a5549' : '#9fb0a2';
+
   container.innerHTML = `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
-    <rect x="0" y="0" width="${w}" height="${mid}" fill="#ffffff"/>
-    <rect x="0" y="${mid}" width="${w}" height="${mid}" fill="#dde4dc"/>
-    <line x1="0" y1="${mid}" x2="${w}" y2="${mid}" stroke="#9fb0a2" stroke-dasharray="3 3" stroke-width="1"/>
-    <path d="${areaPath}" fill="rgba(23, 62, 51, 0.22)"/>
-    <path d="${linePath}" fill="none" stroke="#173e33" stroke-width="2.2" stroke-linejoin="round"/>
+    <rect x="0" y="0" width="${w}" height="${mid}" fill="${topBg}"/>
+    <rect x="0" y="${mid}" width="${w}" height="${mid}" fill="${botBg}"/>
+    <line x1="0" y1="${mid}" x2="${w}" y2="${mid}" stroke="${midCol}" stroke-dasharray="3 3" stroke-width="1"/>
+    <path d="${areaPath}" fill="${areaCol}"/>
+    <path d="${linePath}" fill="none" stroke="${lineCol}" stroke-width="2.2" stroke-linejoin="round"/>
     ${dots}
-    <line x1="${curX.toFixed(1)}" y1="0" x2="${curX.toFixed(1)}" y2="${h}" stroke="#d4961a" stroke-width="2"/>
-    <circle cx="${curX.toFixed(1)}" cy="${curY.toFixed(1)}" r="4.5" fill="#d4961a" stroke="#fff" stroke-width="1.5"/>
+    <line x1="${curX.toFixed(1)}" y1="0" x2="${curX.toFixed(1)}" y2="${h}" stroke="#e0ad42" stroke-width="2"/>
+    <circle cx="${curX.toFixed(1)}" cy="${curY.toFixed(1)}" r="4.5" fill="#e0ad42" stroke="#fff" stroke-width="1.5"/>
   </svg>`;
 
   container.onclick = (e) => {
@@ -1475,6 +1507,26 @@ $('btn-flip').onclick = () => {
   renderBoardAndChrome();
 };
 
+function syncThemeButton() {
+  const isDark = document.documentElement.dataset.theme === 'dark';
+  const btn = $('toggle-theme');
+  btn.textContent = isDark ? '☀️' : '🌙';
+  btn.title = isDark ? 'Mudar para modo claro' : 'Mudar para modo escuro';
+  btn.setAttribute('aria-pressed', String(isDark));
+}
+
+syncThemeButton();
+$('toggle-theme').onclick = () => {
+  const nextDark = document.documentElement.dataset.theme !== 'dark';
+  if (nextDark) document.documentElement.dataset.theme = 'dark';
+  else delete document.documentElement.dataset.theme;
+  try { localStorage.setItem(THEME_KEY, nextDark ? 'dark' : 'light'); } catch {}
+  syncThemeButton();
+  if (state.mode === 'opponent' && state.oppPhase === 'review') {
+    renderEvalChart();
+  }
+};
+
 $('toggle-sound').onclick = () => {
   const next = !isSoundEnabled();
   setSoundEnabled(next);
@@ -1497,6 +1549,7 @@ $('play-selector').onchange = () => {
 $('opp-level').value = state.oppLevel;
 $('opp-level').onchange = (e) => {
   state.oppLevel = e.target.value;
+  state.oppRevealOptionalArrow = false;
   if (state.mode === 'opponent' && state.oppPhase === 'play') {
     if (state.oppLevel !== 'mestre' && !state.oppHintLines && !state.busy) {
       refreshPlayerNextHint(state.sessionToken);

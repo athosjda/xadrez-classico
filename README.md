@@ -20,11 +20,14 @@ WebApp interativo de aprendizado de xadrez 100% local no navegador (sem servidor
 - **Dicas em cada lance**:
   - **Seus lances**: classificados em **Bom**, **Okay** ou **Ruim**, com pista pedagógica sem estragar o raciocínio.
   - **Lances do adversário (Stockfish)**: dicas reflexivas que destacam ameaças, peças sob pressão ou vacilos do oponente para induzir seu raciocínio tático e estratégico.
-- **4 níveis de adversário com dicas progressivas (padrão: Iniciante):**
-  - **Iniciante (~950):** sugere o lance ideal da próxima jogada, explica o porquê e desenha uma seta orientadora no tabuleiro (com opção de ocultar a seta).
-  - **Jogador de Clube (~1350):** destaca apenas a peça e a intenção estratégica/tática (sem revelar a casa de destino nem seta).
-  - **Avançado (~1750):** mostra somente uma pista estratégica rasa (sem indicar peça ou casa).
-  - **Mestre (~2100):** sem dicas durante a partida (análise completa liberada na Revisão Pós-Partida).
+- **6 níveis de adversário com dicas progressivas naturais (padrão: Iniciante):**
+  1. **Iniciante (~800):** guia completo — sugere o lance, explica **por que esta peça e este plano**, mostra alternativa equivalente e desenha seta no tabuleiro (ocultável).
+  2. **Estudante (~1050):** destaca a peça de origem no tabuleiro e explica o motivo concreto de movê-la (sem entregar a casa de destino; botão opcional *Preciso de ajuda: mostrar seta*).
+  3. **Intermediário (~1300):** nomeia a peça e o porquê concreto na posição, sem marcação visual no tabuleiro.
+  4. **Jogador de Clube (~1550):** diagnóstico do problema ou oportunidade real da posição (sem citar a peça nem a casa — você escolhe ambos).
+  5. **Avançado (~1850):** apenas um lembrete tático/estratégico sutil em 1 frase.
+  6. **Mestre (~2150):** sem dicas durante a partida (análise completa liberada na Revisão Pós-Partida).
+- **Tema Claro / Modo Escuro** com alternância no topo e preferência salva no navegador.
 - **Modo de Revisão Pós-Partida**: ao terminar (vitória, derrota ou empate), exibe precisão percentual, contagem de lances (Bons / Okay / Ruins / Graves), gráfico interativo de avaliação, barra vertical do Stockfish, navegação lance a lance (`←` / `→`), atalho para **Momentos Críticos** e seta da melhor opção do motor em cada jogada.
 
 ### 3. 📘 Conceitos Básicos (Guia Interativo)

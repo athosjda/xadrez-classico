@@ -8,6 +8,15 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,700;1,6..72,500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('xadrez_classico_theme_v1');
+        var dark = saved ? saved === 'dark' : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (dark) document.documentElement.dataset.theme = 'dark';
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
   <header class="topbar">
@@ -37,6 +46,7 @@
         <option value="fig">Notação: Figuras (♔♕♖♗♘)</option>
         <option value="en">Notação: EN (K Q R B N)</option>
       </select>
+      <button id="toggle-theme" class="icon-btn" title="Alternar modo claro/escuro" aria-pressed="false">🌙</button>
       <button id="toggle-sound" class="icon-btn" title="Ativar/desativar som" aria-pressed="true">🔊</button>
       <span id="mastery-pill" class="mastery-pill" title="Jogadas clássicas dominadas">0 / 42 dominadas</span>
     </div>
@@ -215,10 +225,12 @@
           <div class="level-row">
             <label for="opp-level">Nível do Adversário (Stockfish) &amp; Dicas</label>
             <select id="opp-level">
-              <option value="iniciante" selected>Iniciante (~950) · Dicas completas + seta</option>
-              <option value="clube">Jogador de Clube (~1350) · Dica de peça e ideia</option>
-              <option value="avancado">Avançado (~1750) · Apenas pista estratégica</option>
-              <option value="mestre">Mestre (~2100) · Sem dicas</option>
+              <option value="iniciante" selected>1 · Iniciante (~800) — Guia completo + seta</option>
+              <option value="estudante">2 · Estudante (~1050) — Peça destacada + porquê</option>
+              <option value="intermediario">3 · Intermediário (~1300) — Peça e motivo (sem marcação)</option>
+              <option value="clube">4 · Jogador de Clube (~1550) — Diagnóstico (sem dizer a peça)</option>
+              <option value="avancado">5 · Avançado (~1850) — Apenas pista sutil</option>
+              <option value="mestre">6 · Mestre (~2150) — Sem dicas (partida real)</option>
             </select>
           </div>
           <div class="match-btn-row">

@@ -162,15 +162,17 @@ export class StockfishEngine {
     };
   }
 
-  // Choose an opponent move calibrated by difficulty level.
-  // Levels: 'iniciante' | 'clube' | 'avancado' | 'mestre'
-  async chooseOpponentMove(fen, level = 'clube') {
+  // Choose an opponent move calibrated by 6-tier difficulty level.
+  // Levels: 'iniciante' | 'estudante' | 'intermediario' | 'clube' | 'avancado' | 'mestre'
+  async chooseOpponentMove(fen, level = 'iniciante') {
     const config = {
-      iniciante: { depth: 7, multiPV: 4, maxDropCp: 240, blunderChance: 0.28 },
-      clube:     { depth: 9, multiPV: 3, maxDropCp: 110, blunderChance: 0.14 },
-      avancado:  { depth: 11, multiPV: 3, maxDropCp: 45, blunderChance: 0.05 },
-      mestre:    { depth: 13, multiPV: 2, maxDropCp: 10, blunderChance: 0.0 }
-    }[level] || { depth: 9, multiPV: 3, maxDropCp: 110, blunderChance: 0.14 };
+      iniciante:     { depth: 6,  multiPV: 4, maxDropCp: 260, blunderChance: 0.32 },
+      estudante:     { depth: 7,  multiPV: 4, maxDropCp: 190, blunderChance: 0.22 },
+      intermediario: { depth: 8,  multiPV: 3, maxDropCp: 130, blunderChance: 0.15 },
+      clube:         { depth: 10, multiPV: 3, maxDropCp: 75,  blunderChance: 0.08 },
+      avancado:      { depth: 11, multiPV: 3, maxDropCp: 35,  blunderChance: 0.03 },
+      mestre:        { depth: 13, multiPV: 2, maxDropCp: 8,   blunderChance: 0.0 }
+    }[level] || { depth: 6, multiPV: 4, maxDropCp: 260, blunderChance: 0.32 };
 
     const res = await this.analyze(fen, { depth: config.depth, multiPV: config.multiPV });
     const lines = res.lines;
